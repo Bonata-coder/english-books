@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>StudyPad — Підручники з англійської (iPad & Apple Pencil)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PDF.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg-paper: #F7F5F0;
+      --bg-surface: #FFFFFF;
+      --border-subtle: #E4E0D8;
+      --text-primary: #1F242D;
+      --text-secondary: #5C6470;
+      --accent-blue: #1D4ED8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-paper);
+      color: var(--text-primary);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Custom subtle scrollbars for iPad & desktop */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(120, 113, 108, 0.28);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(120, 113, 108, 0.45);
+    }
+
+    /* Drawing canvas touch behavior dynamically toggled by JS based on Pencil-only mode */
+    #draw-canvas.pencil-only {
+      touch-action: pan-x pan-y pinch-zoom;
+    }
+    #draw-canvas.allow-touch-draw {
+      touch-action: none;
+    }
+
+    /* Smooth button press feedback */
+    .btn-touch {
+      min-height: 42px;
+      min-width: 42px;
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-touch:active {
+      transform: scale(0.96);
+    }
+
+    /* Sticky Note styling */
+    .sticky-pin {
+      box-shadow: 0 8px 20px -4px rgba(0,0,0,0.18), 0 2px 6px -1px rgba(0,0,0,0.08);
+      transition: transform 0.15s ease;
+    }
+    .sticky-pin:hover {
+      transform: scale(1.06);
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-[#F7F5F0]">
+
+  <!-- ================= TOP HEADER TOOLBAR ================= -->
+  <header class="h-16 bg-white border-b border-[#E4E0D8] px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-30 shadow-xs">
+    <!-- Left: TOC Toggle & Book Switcher -->
+    <div class="flex items-center gap-2 min-w-0">
+      <button id="toggle-toc-btn" onclick="toggleSidebar()" title="Зміст підручника"
+        class="btn-touch px-3 rounded-xl border border-[#E4E0D8] bg-[#FAF9F6] hover:bg-[#F0EDE6] flex items-center gap-2 text-sm font-semibold text-[#1F242D]">
+        <svg class="w-5 h-5 text-amber-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
+        </svg>
+        <span class="hidden md:inline">Зміст</span>
+      </button>
+
+      <!-- Book Switcher Pill -->
+      <div class="flex bg-[#F2EFE9] p-1 rounded-xl border border-[#E4E0D8] max-w-[260px] sm:max-w-none">
+        <button id="switch-eviu" onclick="switchBook('eviu')"
+          class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all truncate flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-red-600 shrink-0"></span>
+          <span class="truncate">Vocab in Use</span>
+        </button>
+        <button id="switch-oxford" onclick="switchBook('oxford')"
+          class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all truncate flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-blue-700 shrink-0"></span>
+          <span class="truncate">Oxford B1</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center: Book Page Jump & Prev/Next -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button onclick="prevPage()" title="Попередня сторінка"
+        class="btn-touch w-10 h-10 rounded-xl border border-[#E4E0D8] bg-white hover:bg-[#F5F3EE] flex items-center justify-center text-gray-700">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+        </svg>
+      </button>
+
+      <form onsubmit="handlePageJump(event)" class="flex items-center bg-[#FAF9F6] border border-[#D6D0C4] rounded-xl px-2.5 h-10 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500">
+        <span class="text-xs text-gray-500 font-medium mr-1.5 hidden sm:inline">Стор.</span>
+        <input id="page-jump-input" type="number" inputmode="numeric" min="1" max="300" placeholder="№"
+          class="w-12 sm:w-14 text-center font-bold text-sm sm:text-base bg-transparent outline-none text-[#1F242D]" />
+        <span id="total-pages-label" class="text-xs text-gray-400 font-medium ml-1">/ 265</span>
+        <button type="submit" title="Перейти"
+          class="ml-1.5 px-2 py-1 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">
+          OK
+        </button>
+      </form>
+
+      <button onclick="nextPage()" title="Наступна сторінка"
+        class="btn-touch w-10 h-10 rounded-xl border border-[#E4E0D8] bg-white hover:bg-[#F5F3EE] flex items-center justify-center text-gray-700">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Right: Save Status, Offset/Books Manager & Backup -->
+    <div class="flex items-center gap-2">
+      <!-- Save Status Pill -->
+      <div id="save-status" class="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span>Збережено ✓</span>
+      </div>
+
+      <!-- Zoom Controls (Compact on tablet) -->
+      <div class="hidden sm:flex items-center bg-[#FAF9F6] border border-[#E4E0D8] rounded-xl h-10 px-1">
+        <button onclick="adjustZoom(-0.15)" title="Зменшити" class="w-8 h-8 rounded-lg hover:bg-gray-200/70 flex items-center justify-center font-bold text-gray-700">−</button>
+        <button id="zoom-label" onclick="fitWidth()" title="По ширині екрану" class="px-2 text-xs font-semibold text-gray-700 min-w-[52px] text-center">Авто</button>
+        <button onclick="adjustZoom(0.15)" title="Збільшити" class="w-8 h-8 rounded-lg hover:bg-gray-200/70 flex items-center justify-center font-bold text-gray-700">+</button>
+      </div>
+
+      <!-- Settings / Files / Backup Button -->
+      <button onclick="openSettingsModal()" title="Файли PDF, зсув сторінок та резервна копія"
+        class="btn-touch px-3 rounded-xl border border-[#E4E0D8] bg-white hover:bg-[#F5F3EE] flex items-center gap-1.5 text-sm font-medium text-gray-700">
+        <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+        <span class="hidden xl:inline">Підручники / Бекап</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= MAIN WORKSPACE BODY ================= -->
+  <div class="flex flex-1 min-h-0 relative overflow-hidden">
+
+    <!-- LEFT COLLAPSIBLE SIDEBAR: TABLE OF CONTENTS -->
+    <aside id="toc-sidebar"
+      class="w-80 sm:w-96 bg-white border-r border-[#E4E0D8] flex flex-col shrink-0 z-20 transition-all duration-200 absolute md:relative inset-y-0 left-0 shadow-xl md:shadow-none">
+      
+      <!-- Sidebar Header & Search -->
+      <div class="p-3 border-b border-[#E4E0D8] bg-[#FAF9F6]">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <h2 id="toc-book-title" class="font-bold text-sm text-[#1F242D] leading-tight">English Vocabulary in Use</h2>
+            <p id="toc-book-subtitle" class="text-xs text-gray-500">Pre-Intermediate & Intermediate (265 стор.)</p>
+          </div>
+          <button onclick="toggleSidebar()" class="md:hidden p-2 rounded-lg hover:bg-gray-200 text-gray-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="relative">
+          <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+          </svg>
+          <input id="toc-search-input" type="text" oninput="renderTOC()" placeholder="Пошук теми, юніту або сторінки..."
+            class="w-full pl-9 pr-8 py-2 text-sm bg-white border border-[#D6D0C4] rounded-xl outline-none focus:ring-2 focus:ring-blue-500" />
+          <button id="toc-clear-search" onclick="clearTocSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs font-bold">✕</button>
+        </div>
+      </div>
+
+      <!-- TOC List Container -->
+      <div id="toc-list" class="flex-1 overflow-y-auto p-2 space-y-1.5">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <!-- Sidebar Footer: Annotated Pages Quick Filter -->
+      <div class="p-2.5 border-t border-[#E4E0D8] bg-[#FAF9F6] flex items-center justify-between text-xs text-gray-600">
+        <span id="annotated-count-label">Нотаток у книзі: 0 стор.</span>
+        <button onclick="jumpToNextAnnotated()" class="text-blue-600 font-semibold hover:underline">Наступна з нотатками →</button>
+      </div>
+    </aside>
+
+    <!-- CENTER PDF & APPLE PENCIL CANVAS VIEWPORT -->
+    <main id="viewport-scroll" class="flex-1 overflow-auto bg-[#EAE6DF] relative flex flex-col items-center p-3 sm:p-6">
+      
+      <!-- ONBOARDING / MISSING PDF PROMPT CARD (Shown when current book PDF is not yet loaded) -->
+      <div id="pdf-upload-prompt" class="hidden max-w-xl w-full my-auto bg-white rounded-3xl border border-[#E4E0D8] p-6 sm:p-8 shadow-lg text-center">
+        <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-4">
+          <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold text-[#1F242D] mb-2">Завантажте ваші PDF-підручники один раз</h1>
+        <p class="text-sm text-gray-600 mb-6 leading-relaxed">
+          Оберіть локальні PDF-файли з iPad (Файли / iCloud Drive). Вони надійно збережуться у пам'яті браузера (IndexedDB) — повторно завантажувати їх не доведеться, а ваші записи Apple Pencil прив'яжуться точно до кожної сторінки.
+        </p>
+
+        <div class="space-y-3 text-left mb-6">
+          <!-- Book 1 Upload Slot -->
+          <div class="p-4 rounded-2xl border border-[#E4E0D8] bg-[#FAF9F6] flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+                <p class="font-bold text-sm text-[#1F242D] truncate">English Vocabulary in Use (Pre-Int & Int)</p>
+              </div>
+              <p id="status-eviu-card" class="text-xs text-gray-500 mt-0.5">265 сторінок • Не завантажено</p>
+            </div>
+            <label class="btn-touch px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold flex items-center justify-center cursor-pointer shrink-0">
+              Обрати PDF
+              <input type="file" accept="application/pdf" class="hidden" onchange="handlePdfUpload(event, 'eviu')" />
+            </label>
+          </div>
+
+          <!-- Book 2 Upload Slot -->
+          <div class="p-4 rounded-2xl border border-[#E4E0D8] bg-[#FAF9F6] flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-700"></span>
+                <p class="font-bold text-sm text-[#1F242D] truncate">Oxford Exam Trainer B1</p>
+              </div>
+              <p id="status-oxford-card" class="text-xs text-gray-500 mt-0.5">207 сторінок • Не завантажено</p>
+            </div>
+            <label class="btn-touch px-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold flex items-center justify-center cursor-pointer shrink-0">
+              Обрати PDF
+              <input type="file" accept="application/pdf" class="hidden" onchange="handlePdfUpload(event, 'oxford')" />
+            </label>
+          </div>
+        </div>
+
+        <p class="text-xs text-gray-400">
+          Підказка: підтримується Apple Pencil (з захистом від долоні) та мишка/палець.
+        </p>
+      </div>
+
+      <!-- ACTIVE PAGE STAGE (PDF Canvas + Transparent Drawing Canvas + Sticky Notes) -->
+      <div id="page-stage-wrapper" class="hidden flex-col items-center">
+        <!-- Top Page Context Banner -->
+        <div class="w-full flex items-center justify-between text-xs text-gray-600 mb-2 px-1">
+          <span id="current-unit-breadcrumb" class="font-semibold text-gray-700 truncate max-w-[65%]">
+            Сторінка підручника № 1
+          </span>
+          <span id="pdf-mapping-badge" class="text-gray-500">
+            Стор. книги: <strong id="badge-book-page" class="text-gray-900">1</strong> (PDF #<span id="badge-pdf-page">1</span>)
+          </span>
+        </div>
+
+        <!-- Stacked Canvases Container -->
+        <div id="canvas-stack" class="relative bg-white shadow-xl rounded-sm overflow-hidden border border-gray-300">
+          <!-- Layer 1: High-DPI PDF Render -->
+          <canvas id="pdf-canvas" class="block"></canvas>
+
+          <!-- Layer 2: Transparent Apple Pencil / Ink Layer -->
+          <canvas id="draw-canvas" class="absolute inset-0 w-full h-full pencil-only cursor-crosshair"></canvas>
+
+          <!-- Layer 3: Text Sticky Notes Overlay -->
+          <div id="notes-layer" class="absolute inset-0 pointer-events-none"></div>
+
+          <!-- Loading Spinner Overlay -->
+          <div id="page-loading-overlay" class="hidden absolute inset-0 bg-white/75 backdrop-blur-[1px] flex items-center justify-center z-10">
+            <div class="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-white shadow-md border border-gray-200 text-sm font-semibold text-gray-700">
+              <svg class="w-5 h-5 animate-spin text-blue-600" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+              </svg>
+              <span>Рендеринг сторінки...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Quick Page Nav Bar -->
+        <div class="flex items-center gap-3 mt-4 mb-20">
+          <button onclick="prevPage()" class="btn-touch px-4 rounded-xl bg-white border border-[#D6D0C4] shadow-xs text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            ← Попередня
+          </button>
+          <span id="bottom-page-indicator" class="text-xs font-semibold text-gray-600 px-2">
+            Сторінка 1 з 265
+          </span>
+          <button onclick="nextPage()" class="btn-touch px-4 rounded-xl bg-white border border-[#D6D0C4] shadow-xs text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            Наступна →
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= FLOATING APPLE PENCIL ANNOTATION DOCK ================= -->
+  <div id="pencil-toolbar"
+    class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 bg-white/95 backdrop-blur-md border border-[#D6D0C4] shadow-2xl rounded-2xl px-2.5 py-2 flex items-center gap-1.5 sm:gap-2 max-w-[96vw] overflow-x-auto">
+    
+    <!-- Palm Rejection Mode Toggle (Apple Pencil Only vs Finger/Mouse) -->
+    <button id="palm-rejection-btn" onclick="togglePalmRejection()" title="Режим Apple Pencil (захист від долоні)"
+      class="btn-touch px-2.5 sm:px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 transition-colors bg-blue-50 border-blue-300 text-blue-800">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+      </svg>
+      <span id="palm-rejection-label">Лише Pencil</span>
+    </button>
+
+    <div class="h-7 w-[1px] bg-gray-200 shrink-0"></div>
+
+    <!-- Tool: Fine Pen -->
+    <button id="tool-pen" onclick="selectTool('pen')" title="Ручка"
+      class="btn-touch px-2.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold border transition-all shrink-0">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z"/>
+      </svg>
+      <span class="hidden md:inline">Ручка</span>
+    </button>
+
+    <!-- Tool: Highlighter -->
+    <button id="tool-highlighter" onclick="selectTool('highlighter')" title="Маркер"
+      class="btn-touch px-2.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold border transition-all shrink-0">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42"/>
+      </svg>
+      <span class="hidden md:inline">Маркер</span>
+    </button>
+
+    <!-- Tool: Eraser -->
+    <button id="tool-eraser" onclick="selectTool('eraser')" title="Ластик (стирає штрих)"
+      class="btn-touch px-2.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold border transition-all shrink-0">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+      </svg>
+      <span class="hidden md:inline">Ластик</span>
+    </button>
+
+    <!-- Tool: Text Note Pin -->
+    <button id="tool-note" onclick="selectTool('note')" title="Текстова нотатка (натисніть на сторінку)"
+      class="btn-touch px-2.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold border transition-all shrink-0">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/>
+      </svg>
+      <span class="hidden lg:inline">Нотатка</span>
+    </button>
+
+    <div class="h-7 w-[1px] bg-gray-200 shrink-0"></div>
+
+    <!-- Color Palette Swatches (Contextual to Pen vs Highlighter) -->
+    <div id="color-swatches" class="flex items-center gap-1.5 shrink-0">
+      <!-- Rendered dynamically -->
+    </div>
+
+    <!-- Thickness Toggle -->
+    <button id="thickness-btn" onclick="cycleThickness()" title="Товщина лінії"
+      class="btn-touch px-2.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 flex items-center justify-center shrink-0">
+      <span id="thickness-dot" class="rounded-full bg-gray-800 block"></span>
+    </button>
+
+    <div class="h-7 w-[1px] bg-gray-200 shrink-0"></div>
+
+    <!-- Undo / Redo / Clear Page -->
+    <button id="undo-btn" onclick="undoStroke()" title="Скасувати (Undo)"
+      class="btn-touch w-10 rounded-xl border border-gray-200 bg-white hover:bg-gray-100 flex items-center justify-center text-gray-700 disabled:opacity-35 shrink-0">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"/>
+      </svg>
+    </button>
+
+    <button id="redo-btn" onclick="redoStroke()" title="Повторити (Redo)"
+      class="btn-touch w-10 rounded-xl border border-gray-200 bg-white hover:bg-gray-100 flex items-center justify-center text-gray-700 disabled:opacity-35 shrink-0">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l6-6m0 0l-6-6m6 6H9a6 6 0 000 12h3"/>
+      </svg>
+    </button>
+
+    <button onclick="confirmClearPage()" title="Очистити сторінку"
+      class="btn-touch w-10 rounded-xl border border-red-200 bg-red-50/70 hover:bg-red-100 flex items-center justify-center text-red-600 shrink-0">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ================= SETTINGS, BOOKS & BACKUP MODAL ================= -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full border border-[#E4E0D8] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-6 py-4 border-b border-[#E4E0D8] flex items-center justify-between bg-[#FAF9F6]">
+        <h3 class="font-bold text-lg text-[#1F242D]">Підручники, нумерація та бекап</h3>
+        <button onclick="closeSettingsModal()" class="p-2 rounded-xl hover:bg-gray-200 text-gray-600">✕</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-6">
+        <!-- Section 1: Manage Uploaded PDFs -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">Локальні PDF-файли (кешуються офлайн)</h4>
+          <div class="space-y-2.5">
+            <div class="p-3.5 rounded-2xl border border-gray-200 bg-gray-50 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-gray-900 truncate">English Vocabulary in Use</p>
+                <p id="modal-status-eviu" class="text-xs text-gray-500">Не завантажено</p>
+              </div>
+              <label class="px-3.5 py-2 rounded-xl bg-red-600 text-white text-xs font-semibold cursor-pointer hover:bg-red-700 shrink-0">
+                Замінити / Обрати
+                <input type="file" accept="application/pdf" class="hidden" onchange="handlePdfUpload(event, 'eviu')" />
+              </label>
+            </div>
+
+            <div class="p-3.5 rounded-2xl border border-gray-200 bg-gray-50 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-gray-900 truncate">Oxford Exam Trainer B1</p>
+                <p id="modal-status-oxford" class="text-xs text-gray-500">Не завантажено</p>
+              </div>
+              <label class="px-3.5 py-2 rounded-xl bg-blue-700 text-white text-xs font-semibold cursor-pointer hover:bg-blue-800 shrink-0">
+                Замінити / Обрати
+                <input type="file" accept="application/pdf" class="hidden" onchange="handlePdfUpload(event, 'oxford')" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Page Offset Calibration -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Зсув нумерації сторінок (PDF − Книга)</h4>
+          <p class="text-xs text-gray-500 mb-3">
+            За замовчуванням <strong>0</strong> (сторінка книги 1 = сторінка PDF 1). Якщо у вашій версії PDF є додаткова обкладинка спереду, скоригуйте зсув тут:
+          </p>
+          <div class="flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 bg-[#FAF9F6]">
+            <span id="offset-book-name" class="text-sm font-semibold text-gray-800">Поточний підручник:</span>
+            <div class="flex items-center gap-2">
+              <button onclick="changePageOffset(-1)" class="w-9 h-9 rounded-xl bg-white border border-gray-300 font-bold hover:bg-gray-100">−</button>
+              <span id="offset-value-display" class="w-10 text-center font-bold text-sm">0</span>
+              <button onclick="changePageOffset(1)" class="w-9 h-9 rounded-xl bg-white border border-gray-300 font-bold hover:bg-gray-100">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Backup & Export -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">Резервне копіювання та експорт</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button onclick="exportBackupJSON()" class="btn-touch px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2">
+              <span>⬇ Зберегти бекап (.JSON)</span>
+            </button>
+            <label class="btn-touch px-4 py-2.5 rounded-xl bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer">
+              <span>⬆ Відновити з бекапу</span>
+              <input type="file" accept="application/json" class="hidden" onchange="importBackupJSON(event)" />
+            </label>
+            <button onclick="exportCurrentPagePNG()" class="sm:col-span-2 btn-touch px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-800 text-xs font-semibold flex items-center justify-center gap-2">
+              <span>🖼 Експортувати поточну сторінку з нотатками (PNG)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CUSTOM CONFIRMATION MODAL (No browser confirm()) ================= -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-gray-200">
+      <h3 id="confirm-title" class="font-bold text-base text-gray-900 mb-2">Очистити сторінку?</h3>
+      <p id="confirm-message" class="text-sm text-gray-600 mb-5">Усі записи ручкою, маркером та текстові нотатки на цій сторінці буде видалено.</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50">Скасувати</button>
+        <button id="confirm-action-btn" class="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700">Видалити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TEXT STICKY NOTE EDITOR MODAL ================= -->
+  <div id="note-editor-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#FFFBEB] rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-amber-300">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="font-bold text-sm text-amber-900">Текстова нотатка на сторінці</h3>
+        <button onclick="closeNoteModal()" class="text-amber-700 hover:text-amber-950 font-bold">✕</button>
+      </div>
+      <textarea id="note-textarea" rows="4" placeholder="Введіть переклад слова, правило або підказку..."
+        class="w-full p-3 rounded-xl bg-white border border-amber-300 text-sm text-gray-800 outline-none focus:ring-2 focus:ring-amber-500 mb-3"></textarea>
+      <div class="flex items-center justify-between">
+        <button id="delete-note-btn" onclick="deleteCurrentNote()" class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-100">
+          Видалити нотатку
+        </button>
+        <div class="flex gap-2 ml-auto">
+          <button onclick="closeNoteModal()" class="px-3.5 py-2 rounded-xl border border-amber-300 text-xs font-semibold text-amber-900 hover:bg-amber-100">Скасувати</button>
+          <button onclick="saveCurrentNote()" class="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700">Зберегти</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOAST NOTIFICATION ================= -->
+  <div id="toast" class="fixed top-20 right-4 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-gray-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg">
+    Повідомлення
+  </div>
+
+  <script>
+    // Configure PDF.js worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    // =========================================================================
+    // 1. COMPLETE STRUCTURED TABLE OF CONTENTS DATA FOR BOTH TEXTBOOKS
+    // =========================================================================
+    const BOOKS_CONFIG = {
+      eviu: {
+        id: 'eviu',
+        shortName: 'Vocab in Use',
+        title: 'English Vocabulary in Use',
+        subtitle: 'Pre-Intermediate & Intermediate (4th Ed.)',
+        expectedPages: 265,
+        defaultOffset: 0,
+        sections: [
+          {
+            group: 'Вступ та навчання (Introduction & Learning)',
+            items: [
+              { title: 'Contents (Зміст)', page: 3 },
+              { title: 'Thanks & Introduction', page: 6 },
+              { title: 'Unit 1: Learning vocabulary', page: 8 },
+              { title: 'Unit 2: Keeping a vocabulary notebook', page: 10 },
+              { title: 'Unit 3: Using a dictionary', page: 12 },
+              { title: 'Unit 4: English language words', page: 14 }
+            ]
+          },
+          {
+            group: 'Світ навколо нас (The world around us)',
+            items: [
+              { title: 'Unit 5: Country, nationality and language', page: 16 },
+              { title: 'Unit 6: The physical world', page: 18 },
+              { title: 'Unit 7: Weather', page: 20 },
+              { title: 'Unit 8: Animals and insects', page: 22 }
+            ]
+          },
+          {
+            group: 'Люди (People)',
+            items: [
+              { title: 'Unit 9: The body and movement', page: 24 },
+              { title: 'Unit 10: Describing appearance', page: 26 },
+              { title: 'Unit 11: Describing character', page: 28 },
+              { title: 'Unit 12: Feelings', page: 30 },
+              { title: 'Unit 13: Family and friends', page: 32 },
+              { title: 'Unit 14: Growing up', page: 34 },
+              { title: 'Unit 15: Romance, marriage and divorce', page: 36 }
+            ]
+          },
+          {
+            group: 'Повсякденне життя (Daily life)',
+            items: [
+              { title: 'Unit 16: Daily routines', page: 38 },
+              { title: 'Unit 17: The place where you live', page: 40 },
+              { title: 'Unit 18: Around the home', page: 42 },
+              { title: 'Unit 19: Money', page: 44 },
+              { title: 'Unit 20: Health', page: 46 },
+              { title: 'Unit 21: Clothes', page: 48 },
+              { title: 'Unit 22: Fashion and buying clothes', page: 50 },
+              { title: 'Unit 23: Shopping', page: 52 },
+              { title: 'Unit 24: Food', page: 54 },
+              { title: 'Unit 25: Cooking', page: 56 },
+              { title: 'Unit 26: City life', page: 58 },
+              { title: 'Unit 27: Life in the country', page: 60 },
+              { title: 'Unit 28: Transport', page: 62 },
+              { title: 'Unit 29: On the road', page: 64 },
+              { title: 'Unit 30: Notices and warnings', page: 66 }
+            ]
+          },
+          {
+            group: 'Освіта та навчання (Education and study)',
+            items: [
+              { title: 'Unit 31: Classroom language', page: 68 },
+              { title: 'Unit 32: School education', page: 70 },
+              { title: 'Unit 33: Studying English and taking exams', page: 72 },
+              { title: 'Unit 34: University education', page: 74 }
+            ]
+          },
+          {
+            group: 'Робота та бізнес (Work and business)',
+            items: [
+              { title: 'Unit 35: Jobs', page: 76 },
+              { title: 'Unit 36: Talking about your work', page: 78 },
+              { title: 'Unit 37: Making a career', page: 80 },
+              { title: 'Unit 38: Working in an office', page: 82 },
+              { title: 'Unit 39: Running a company', page: 84 },
+              { title: 'Unit 40: Business and finance', page: 86 }
+            ]
+          },
+          {
+            group: 'Дозвілля та розваги (Leisure and entertainment)',
+            items: [
+              { title: 'Unit 41: Sport and leisure', page: 88 },
+              { title: 'Unit 42: Competitive sport', page: 90 },
+              { title: 'Unit 43: Books and films', page: 92 },
+              { title: 'Unit 44: Music', page: 94 },
+              { title: 'Unit 45: Special events', page: 96 }
+            ]
+          },
+          {
+            group: 'Туризм (Tourism)',
+            items: [
+              { title: 'Unit 46: Travel bookings', page: 98 },
+              { title: 'Unit 47: Air travel', page: 100 },
+              { title: 'Unit 48: Hotels and restaurants', page: 102 },
+              { title: 'Unit 49: Sightseeing holidays', page: 104 },
+              { title: 'Unit 50: Holidays by the sea', page: 106 }
+            ]
+          },
+          {
+            group: 'Комунікація та технології (Communication & technology)',
+            items: [
+              { title: 'Unit 51: Newspapers and television', page: 108 },
+              { title: 'Unit 52: Phoning and texting', page: 110 },
+              { title: 'Unit 53: Computers', page: 112 },
+              { title: 'Unit 54: Email and the Internet', page: 114 }
+            ]
+          },
+          {
+            group: 'Соціальні теми (Social issues)',
+            items: [
+              { title: 'Unit 55: Crime', page: 116 },
+              { title: 'Unit 56: Politics', page: 118 },
+              { title: 'Unit 57: Climate change', page: 120 },
+              { title: 'Unit 58: War and violence', page: 122 }
+            ]
+          },
+          {
+            group: 'Поняття (Concepts)',
+            items: [
+              { title: 'Unit 59: Time', page: 124 },
+              { title: 'Unit 60: Numbers', page: 126 },
+              { title: 'Unit 61: Distance, dimensions and size', page: 128 },
+              { title: 'Unit 62: Objects, materials, shapes and colour', page: 130 },
+              { title: 'Unit 63: Containers and quantities', page: 132 }
+            ]
+          },
+          {
+            group: 'Функціональна мова (Functional language)',
+            items: [
+              { title: 'Unit 64: Apologies, excuses and thanks', page: 134 },
+              { title: 'Unit 65: Requests, permission and suggestions', page: 136 },
+              { title: 'Unit 66: Opinions, agreeing and disagreeing', page: 138 },
+              { title: 'Unit 67: Likes, dislikes, attitudes and preferences', page: 140 },
+              { title: 'Unit 68: Greetings, farewells and special expressions', page: 142 }
+            ]
+          },
+          {
+            group: 'Словотвір (Word formation)',
+            items: [
+              { title: 'Unit 69: Prefixes: changing meaning', page: 144 },
+              { title: 'Unit 70: Suffixes: forming nouns', page: 146 },
+              { title: 'Unit 71: Suffixes: forming adjectives', page: 148 },
+              { title: 'Unit 72: Compound nouns', page: 150 }
+            ]
+          },
+          {
+            group: 'Словосполучення та фразові дієслова (Phrase building)',
+            items: [
+              { title: 'Unit 73: Word partners (Collocations)', page: 152 },
+              { title: 'Unit 74: Fixed phrases', page: 154 },
+              { title: 'Unit 75: Fixed phrases in conversation', page: 156 },
+              { title: 'Unit 76: Verb or adjective + preposition', page: 158 },
+              { title: 'Unit 77: Prepositional phrases', page: 160 },
+              { title: 'Unit 78: Phrasal verbs 1: form and meaning', page: 162 },
+              { title: 'Unit 79: Phrasal verbs 2: grammar and style', page: 164 }
+            ]
+          },
+          {
+            group: 'Ключові дієслова (Key verbs)',
+            items: [
+              { title: 'Unit 80: Make, do and take: uses and phrases', page: 166 },
+              { title: 'Unit 81: Key verbs: give, keep and miss', page: 168 },
+              { title: 'Unit 82: Get: uses, phrases and phrasal verbs', page: 170 },
+              { title: 'Unit 83: Go: meanings and expressions', page: 172 },
+              { title: 'Unit 84: The senses', page: 174 }
+            ]
+          },
+          {
+            group: 'Слова та граматика (Words and grammar)',
+            items: [
+              { title: 'Unit 85: Uncountable nouns', page: 176 },
+              { title: 'Unit 86: Verb constructions 1', page: 178 },
+              { title: 'Unit 87: Verb constructions 2', page: 180 },
+              { title: 'Unit 88: Adjectives', page: 182 },
+              { title: 'Unit 89: Prepositions: place and movement', page: 184 },
+              { title: 'Unit 90: Adverbs', page: 186 }
+            ]
+          },
+          {
+            group: 'Зв’язування мовлення (Connecting and linking)',
+            items: [
+              { title: 'Unit 91: Time and sequence', page: 188 },
+              { title: 'Unit 92: Addition and contrast', page: 190 },
+              { title: 'Unit 93: Reason, purpose, result, condition', page: 192 }
+            ]
+          },
+          {
+            group: 'Стиль та регістр (Style and register)',
+            items: [
+              { title: 'Unit 94: Formal and informal English', page: 194 },
+              { title: 'Unit 95: Completing forms and CVs', page: 196 },
+              { title: 'Unit 96: Writing an essay', page: 198 },
+              { title: 'Unit 97: Formal letters and emails', page: 200 },
+              { title: 'Unit 98: Informal emails and messages', page: 202 },
+              { title: 'Unit 99: Abbreviations', page: 204 },
+              { title: 'Unit 100: Headlines', page: 206 }
+            ]
+          },
+          {
+            group: 'Відповіді та довідник (Answer Key & Index)',
+            items: [
+              { title: 'Answer key (Відповіді до вправ)', page: 208 },
+              { title: 'Phonemic symbols', page: 246 },
+              { title: 'Index (Алфавітний покажчик слів)', page: 247 }
+            ]
+          }
+        ]
+      },
+
+      oxford: {
+        id: 'oxford',
+        shortName: 'Oxford B1',
+        title: 'Oxford Exam Trainer B1',
+        subtitle: 'Підготовка до іспитів (207 стор.)',
+        expectedPages: 207,
+        defaultOffset: 0,
+        sections: [
+          {
+            group: 'Вступ (Introduction)',
+            items: [
+              { title: 'Contents (Зміст)', page: 2 },
+              { title: 'Вступ / Introduction', page: 4 }
+            ]
+          },
+          {
+            group: 'Unit 1: Family and relationships (pp. 6–15)',
+            items: [
+              { title: '1.1 Vocabulary: Family & relationships', page: 6 },
+              { title: '1.2 Reading', page: 8 },
+              { title: '1.3 Listening', page: 10 },
+              { title: '1.4 Use of English', page: 11 },
+              { title: '1.5 Writing', page: 12 },
+              { title: '1.6 Speaking', page: 14 },
+              { title: '1.7 Review', page: 15 }
+            ]
+          },
+          {
+            group: 'Unit 2: People and society (pp. 16–25)',
+            items: [
+              { title: '2.1 Vocabulary: People & society', page: 16 },
+              { title: '2.2 Reading', page: 18 },
+              { title: '2.3 Listening', page: 20 },
+              { title: '2.4 Use of English', page: 21 },
+              { title: '2.5 Writing', page: 22 },
+              { title: '2.6 Speaking', page: 24 },
+              { title: '2.7 Review', page: 25 }
+            ]
+          },
+          {
+            group: 'Unit 3: Home (pp. 26–35)',
+            items: [
+              { title: '3.1 Vocabulary: Home', page: 26 },
+              { title: '3.2 Reading', page: 28 },
+              { title: '3.3 Listening', page: 30 },
+              { title: '3.4 Use of English', page: 31 },
+              { title: '3.5 Writing', page: 32 },
+              { title: '3.6 Speaking', page: 34 },
+              { title: '3.7 Review', page: 35 }
+            ]
+          },
+          {
+            group: 'Unit 4: School (pp. 36–45)',
+            items: [
+              { title: '4.1 Vocabulary: School', page: 36 },
+              { title: '4.2 Reading', page: 38 },
+              { title: '4.3 Listening', page: 40 },
+              { title: '4.4 Use of English', page: 41 },
+              { title: '4.5 Writing', page: 42 },
+              { title: '4.6 Speaking', page: 44 },
+              { title: '4.7 Review', page: 45 }
+            ]
+          },
+          {
+            group: 'Unit 5: Work (pp. 46–55)',
+            items: [
+              { title: '5.1 Vocabulary: Work', page: 46 },
+              { title: '5.2 Reading', page: 48 },
+              { title: '5.3 Listening', page: 50 },
+              { title: '5.4 Use of English', page: 51 },
+              { title: '5.5 Writing', page: 52 },
+              { title: '5.6 Speaking', page: 54 },
+              { title: '5.7 Review', page: 55 }
+            ]
+          },
+          {
+            group: 'Unit 6: Money and shopping (pp. 56–65)',
+            items: [
+              { title: '6.1 Vocabulary: Money & shopping', page: 56 },
+              { title: '6.2 Reading', page: 58 },
+              { title: '6.3 Listening', page: 60 },
+              { title: '6.4 Use of English', page: 61 },
+              { title: '6.5 Writing', page: 62 },
+              { title: '6.6 Speaking', page: 64 },
+              { title: '6.7 Review', page: 65 }
+            ]
+          },
+          {
+            group: 'Unit 7: Food and health (pp. 66–75)',
+            items: [
+              { title: '7.1 Vocabulary: Food & health', page: 66 },
+              { title: '7.2 Reading', page: 68 },
+              { title: '7.3 Listening', page: 70 },
+              { title: '7.4 Use of English', page: 71 },
+              { title: '7.5 Writing', page: 72 },
+              { title: '7.6 Speaking', page: 74 },
+              { title: '7.7 Review', page: 75 }
+            ]
+          },
+          {
+            group: 'Unit 8: Travelling and tourism (pp. 76–85)',
+            items: [
+              { title: '8.1 Vocabulary: Travelling & tourism', page: 76 },
+              { title: '8.2 Reading', page: 78 },
+              { title: '8.3 Listening', page: 80 },
+              { title: '8.4 Use of English', page: 81 },
+              { title: '8.5 Writing', page: 82 },
+              { title: '8.6 Speaking', page: 84 },
+              { title: '8.7 Review', page: 85 }
+            ]
+          },
+          {
+            group: 'Unit 9: Culture and free time (pp. 86–95)',
+            items: [
+              { title: '9.1 Vocabulary: Culture & free time', page: 86 },
+              { title: '9.2 Reading', page: 88 },
+              { title: '9.3 Listening', page: 90 },
+              { title: '9.4 Use of English', page: 91 },
+              { title: '9.5 Writing', page: 92 },
+              { title: '9.6 Speaking', page: 94 },
+              { title: '9.7 Review', page: 95 }
+            ]
+          },
+          {
+            group: 'Unit 10: Sport (pp. 96–105)',
+            items: [
+              { title: '10.1 Vocabulary: Sport', page: 96 },
+              { title: '10.2 Reading', page: 98 },
+              { title: '10.3 Listening', page: 100 },
+              { title: '10.4 Use of English', page: 101 },
+              { title: '10.5 Writing', page: 102 },
+              { title: '10.6 Speaking', page: 104 },
+              { title: '10.7 Review', page: 105 }
+            ]
+          },
+          {
+            group: 'Unit 11: Science and technology (pp. 106–115)',
+            items: [
+              { title: '11.1 Vocabulary: Science & technology', page: 106 },
+              { title: '11.2 Reading', page: 108 },
+              { title: '11.3 Listening', page: 110 },
+              { title: '11.4 Use of English', page: 111 },
+              { title: '11.5 Writing', page: 112 },
+              { title: '11.6 Speaking', page: 114 },
+              { title: '11.7 Review', page: 115 }
+            ]
+          },
+          {
+            group: 'Unit 12: Nature and environment (pp. 116–125)',
+            items: [
+              { title: '12.1 Vocabulary: Nature & environment', page: 116 },
+              { title: '12.2 Reading', page: 118 },
+              { title: '12.3 Listening', page: 120 },
+              { title: '12.4 Use of English', page: 121 },
+              { title: '12.5 Writing', page: 122 },
+              { title: '12.6 Speaking', page: 124 },
+              { title: '12.7 Review', page: 125 }
+            ]
+          },
+          {
+            group: 'Довідкові матеріали та тести (Reference & Practice Test)',
+            items: [
+              { title: 'Grammar reference (Граматичний довідник)', page: 126 },
+              { title: 'Irregular verbs (Неправильні дієслова)', page: 157 },
+              { title: 'Speaking bank', page: 159 },
+              { title: 'Role-play tasks', page: 165 },
+              { title: 'Answers (Відповіді)', page: 167 },
+              { title: 'Writing bank', page: 168 },
+              { title: 'Wordlist (Словник)', page: 174 },
+              { title: 'Practice Test (Екзаменаційний тест)', page: 195 }
+            ]
+          }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE & INDEXEDDB PERSISTENCE
+    // =========================================================================
+    const DB_NAME = 'StudyPad_iPad_DB_v1';
+    const DB_VERSION = 1;
+    let db = null;
+
+    const state = {
+      activeBook: 'eviu', // 'eviu' or 'oxford'
+      booksMeta: {
+        eviu: { loaded: false, fileName: '', numPages: 265, currentBookPage: 1, offset: 0 },
+        oxford: { loaded: false, fileName: '', numPages: 207, currentBookPage: 6, offset: 0 }
+      },
+      pdfDocs: {
+        eviu: null,
+        oxford: null
+      },
+      zoomMode: 'fit', // 'fit' or 'manual'
+      scale: 1.0,
+      sidebarOpen: window.innerWidth >= 768,
+      palmRejection: true, // true = only pen draws, touch scrolls
+      tool: 'pen', // 'pen' | 'highlighter' | 'eraser' | 'note'
+      penColor: '#1D4ED8', // Classic blue ink
+      highlighterColor: '#FACC15', // Warm yellow highlighter
+      thicknessIndex: 1, // 0 = thin, 1 = medium, 2 = thick
+      // Current page annotations stored in normalized coordinates (0..1) so they scale cleanly at any zoom!
+      // strokes: [{ id, tool, color, widthRatio, points: [{x, y, p}] }]
+      // notes: [{ id, x, y, text }]
+      annotationsCache: {}, // key: `${bookId}_${bookPage}` -> { strokes: [], notes: [] }
+      redoStack: [],
+      isDrawing: false,
+      currentStroke: null,
+      activePointerId: null,
+      editingNoteId: null,
+      renderTask: null
+    };
+
+    const PEN_COLORS = [
+      { name: 'Синя ручка', hex: '#1D4ED8' },
+      { name: 'Чорна ручка', hex: '#18181B' },
+      { name: 'Червона ручка', hex: '#DC2626' },
+      { name: 'Зелена ручка', hex: '#15803D' }
+    ];
+
+    const HIGHLIGHTER_COLORS = [
+      { name: 'Жовтий маркер', hex: '#FACC15' },
+      { name: 'Рожевий маркер', hex: '#F472B6' },
+      { name: 'Блакитний маркер', hex: '#38BDF8' },
+      { name: 'Зелений маркер', hex: '#4ADE80' }
+    ];
+
+    const PEN_WIDTHS = [0.0016, 0.0028, 0.0048]; // Normalized to page width
+    const HIGHLIGHTER_WIDTHS = [0.014, 0.024, 0.036];
+
+    // Open IndexedDB
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('pdfs')) {
+            database.createObjectStore('pdfs', { keyPath: 'bookId' });
+          }
+          if (!database.objectStoreNames.contains('annotations')) {
+            database.createObjectStore('annotations', { keyPath: 'key' });
+          }
+          if (!database.objectStoreNames.contains('prefs')) {
+            database.createObjectStore('prefs', { keyPath: 'id' });
+          }
+        };
+        request.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbPut(storeName, value) {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve();
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(value);
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGet(storeName, key) {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve(null);
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve([]);
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    // Save preferences (last active book, last page per book, offsets)
+    async function savePrefs() {
+      await dbPut('prefs', {
+        id: 'user_state',
+        activeBook: state.activeBook,
+        booksMeta: {
+          eviu: {
+            currentBookPage: state.booksMeta.eviu.currentBookPage,
+            offset: state.booksMeta.eviu.offset
+          },
+          oxford: {
+            currentBookPage: state.booksMeta.oxford.currentBookPage,
+            offset: state.booksMeta.oxford.offset
+          }
+        },
+        palmRejection: state.palmRejection
+      });
+    }
+
+    // =========================================================================
+    // 3. INITIALIZATION & PDF LOADING / CACHING
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        await initDB();
+
+        // Restore saved preferences
+        const savedPrefs = await dbGet('prefs', 'user_state');
+        if (savedPrefs) {
+          state.activeBook = savedPrefs.activeBook || 'eviu';
+          if (savedPrefs.booksMeta?.eviu) {
+            state.booksMeta.eviu.currentBookPage = savedPrefs.booksMeta.eviu.currentBookPage || 1;
+            state.booksMeta.eviu.offset = savedPrefs.booksMeta.eviu.offset || 0;
+          }
+          if (savedPrefs.booksMeta?.oxford) {
+            state.booksMeta.oxford.currentBookPage = savedPrefs.booksMeta.oxford.currentBookPage || 6;
+            state.booksMeta.oxford.offset = savedPrefs.booksMeta.oxford.offset || 0;
+          }
+          if (typeof savedPrefs.palmRejection === 'boolean') {
+            state.palmRejection = savedPrefs.palmRejection;
+          }
+        }
+
+        // Load all annotations into fast memory map
+        const allAnnotations = await dbGetAll('annotations');
+        for (const item of allAnnotations) {
+          state.annotationsCache[item.key] = {
+            strokes: item.strokes || [],
+            notes: item.notes || []
+          };
+        }
+
+        // Load cached PDFs from IndexedDB
+        await loadCachedPdfFromDB('eviu');
+        await loadCachedPdfFromDB('oxford');
+
+        // Initialize UI state
+        updateSidebarVisibility();
+        updatePalmRejectionUI();
+        selectTool('pen');
+        setupCanvasEvents();
+        await refreshBookView();
+
+        // Handle resize / orientation change on iPad
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            if (state.pdfDocs[state.activeBook]) {
+              renderCurrentPage();
+            }
+          }, 180);
+        });
+      } catch (err) {
+        console.error('Initialization error:', err);
+        showToast('Помилка ініціалізації сховища');
+      }
+    });
+
+    async function loadCachedPdfFromDB(bookId) {
+      const record = await dbGet('pdfs', bookId);
+      if (record && record.data) {
+        try {
+          const loadingTask = pdfjsLib.getDocument({ data: record.data.slice(0) });
+          const pdfDoc = await loadingTask.promise;
+          state.pdfDocs[bookId] = pdfDoc;
+          state.booksMeta[bookId].loaded = true;
+          state.booksMeta[bookId].fileName = record.fileName || `${bookId}.pdf`;
+          state.booksMeta[bookId].numPages = pdfDoc.numPages;
+        } catch (err) {
+          console.error(`Failed to parse cached PDF for ${bookId}:`, err);
+        }
+      }
+      updateUploadStatusLabels();
+    }
+
+    async function handlePdfUpload(event, bookId) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      showToast(`Завантаження "${file.name}"...`);
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        // Save binary blob into IndexedDB
+        await dbPut('pdfs', {
+          bookId,
+          fileName: file.name,
+          data: arrayBuffer,
+          updatedAt: Date.now()
+        });
+
+        const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
+        const pdfDoc = await loadingTask.promise;
+
+        state.pdfDocs[bookId] = pdfDoc;
+        state.booksMeta[bookId].loaded = true;
+        state.booksMeta[bookId].fileName = file.name;
+        state.booksMeta[bookId].numPages = pdfDoc.numPages;
+
+        updateUploadStatusLabels();
+        showToast(`Підручник збережено офлайн (${pdfDoc.numPages} стор.) ✓`);
+
+        if (state.activeBook === bookId) {
+          await refreshBookView();
+        } else {
+          await switchBook(bookId);
+        }
+      } catch (err) {
+        console.error('PDF upload error:', err);
+        showToast('Не вдалося відкрити PDF-файл. Перевірте файл.');
+      }
+      event.target.value = '';
+    }
+
+    function updateUploadStatusLabels() {
+      ['eviu', 'oxford'].forEach((id) => {
+        const meta = state.booksMeta[id];
+        const cardEl = document.getElementById(`status-${id}-card`);
+        const modalEl = document.getElementById(`modal-status-${id}`);
+        const text = meta.loaded
+          ? `✓ Завантажено: ${meta.fileName} (${meta.numPages} стор.)`
+          : `${BOOKS_CONFIG[id].expectedPages} сторінок • Не завантажено`;
+
+        if (cardEl) {
+          cardEl.textContent = text;
+          cardEl.className = meta.loaded ? 'text-xs text-emerald-700 font-semibold mt-0.5' : 'text-xs text-gray-500 mt-0.5';
+        }
+        if (modalEl) {
+          modalEl.textContent = text;
+          modalEl.className = meta.loaded ? 'text-xs text-emerald-700 font-semibold' : 'text-xs text-gray-500';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 4. BOOK SWITCHING, PAGE NAVIGATION & TOC RENDERING
+    // =========================================================================
+    async function switchBook(bookId) {
+      if (state.activeBook === bookId && state.pdfDocs[bookId]) return;
+      state.activeBook = bookId;
+      state.redoStack = [];
+      await savePrefs();
+      await refreshBookView();
+    }
+
+    async function refreshBookView() {
+      const bookId = state.activeBook;
+      const config = BOOKS_CONFIG[bookId];
+      const meta = state.booksMeta[bookId];
+
+      // Update top book switcher pills
+      const btnEviu = document.getElementById('switch-eviu');
+      const btnOxford = document.getElementById('switch-oxford');
+      if (bookId === 'eviu') {
+        btnEviu.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-gray-900 shadow-xs flex items-center gap-1.5 truncate';
+        btnOxford.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-gray-600 hover:text-gray-900 flex items-center gap-1.5 truncate';
+      } else {
+        btnOxford.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-gray-900 shadow-xs flex items-center gap-1.5 truncate';
+        btnEviu.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-gray-600 hover:text-gray-900 flex items-center gap-1.5 truncate';
+      }
+
+      // Update Sidebar Header
+      document.getElementById('toc-book-title').textContent = config.title;
+      document.getElementById('toc-book-subtitle').textContent = config.subtitle;
+      document.getElementById('total-pages-label').textContent = `/ ${meta.numPages}`;
+
+      // Update Modal Offset Info
+      document.getElementById('offset-book-name').textContent = `${config.shortName}:`;
+      document.getElementById('offset-value-display').textContent = (meta.offset > 0 ? `+${meta.offset}` : meta.offset);
+
+      renderTOC();
+
+      const uploadPrompt = document.getElementById('pdf-upload-prompt');
+      const stageWrapper = document.getElementById('page-stage-wrapper');
+
+      if (!state.pdfDocs[bookId]) {
+        uploadPrompt.classList.remove('hidden');
+        stageWrapper.classList.add('hidden');
+        stageWrapper.classList.remove('flex');
+      } else {
+        uploadPrompt.classList.add('hidden');
+        stageWrapper.classList.remove('hidden');
+        stageWrapper.classList.add('flex');
+        await renderCurrentPage();
+      }
+    }
+
+    function getPdfPageIndex(bookId, bookPage) {
+      const meta = state.booksMeta[bookId];
+      const rawPdfIndex = bookPage + meta.offset;
+      return Math.max(1, Math.min(meta.numPages, rawPdfIndex));
+    }
+
+    async function goToBookPage(targetBookPage) {
+      const bookId = state.activeBook;
+      const meta = state.booksMeta[bookId];
+      const maxBookPage = Math.max(1, meta.numPages - meta.offset);
+      const clamped = Math.max(1, Math.min(maxBookPage, Math.round(targetBookPage)));
+
+      meta.currentBookPage = clamped;
+      state.redoStack = [];
+      await savePrefs();
+
+      // Scroll viewport back to top cleanly
+      document.getElementById('viewport-scroll').scrollTo({ top: 0, behavior: 'smooth' });
+
+      renderTOC();
+      if (state.pdfDocs[bookId]) {
+        await renderCurrentPage();
+      }
+    }
+
+    function handlePageJump(e) {
+      e.preventDefault();
+      const input = document.getElementById('page-jump-input');
+      const val = parseInt(input.value, 10);
+      if (!isNaN(val)) {
+        goToBookPage(val);
+        input.blur();
+      }
+    }
+
+    function prevPage() {
+      const cur = state.booksMeta[state.activeBook].currentBookPage;
+      if (cur > 1) goToBookPage(cur - 1);
+    }
+
+    function nextPage() {
+      const meta = state.booksMeta[state.activeBook];
+      if (meta.currentBookPage < meta.numPages) goToBookPage(meta.currentBookPage + 1);
+    }
+
+    function changePageOffset(delta) {
+      const meta = state.booksMeta[state.activeBook];
+      meta.offset += delta;
+      document.getElementById('offset-value-display').textContent = (meta.offset > 0 ? `+${meta.offset}` : meta.offset);
+      savePrefs();
+      if (state.pdfDocs[state.activeBook]) {
+        renderCurrentPage();
+      }
+    }
+
+    // Find the current Unit / Section title matching the open book page
+    function findSectionTitleForPage(bookId, bookPage) {
+      const sections = BOOKS_CONFIG[bookId].sections;
+      let matched = `Сторінка ${bookPage}`;
+      for (const sec of sections) {
+        for (const item of sec.items) {
+          if (item.page <= bookPage) {
+            matched = item.title;
+          } else {
+            return matched;
+          }
+        }
+      }
+      return matched;
+    }
+
+    function renderTOC() {
+      const bookId = state.activeBook;
+      const config = BOOKS_CONFIG[bookId];
+      const currentPage = state.booksMeta[bookId].currentBookPage;
+      const query = document.getElementById('toc-search-input').value.trim().toLowerCase();
+      const clearBtn = document.getElementById('toc-clear-search');
+      clearBtn.classList.toggle('hidden', query.length === 0);
+
+      const container = document.getElementById('toc-list');
+      container.innerHTML = '';
+
+      // Count annotated pages for this book
+      let annotatedPagesCount = 0;
+      const annotatedSet = new Set();
+      Object.keys(state.annotationsCache).forEach((k) => {
+        if (k.startsWith(`${bookId}_`)) {
+          const data = state.annotationsCache[k];
+          if ((data.strokes && data.strokes.length > 0) || (data.notes && data.notes.length > 0)) {
+            annotatedPagesCount++;
+            annotatedSet.add(parseInt(k.split('_')[1], 10));
+          }
+        }
+      });
+      document.getElementById('annotated-count-label').textContent = `Нотаток у книзі: ${annotatedPagesCount} стор.`;
+
+      // Determine active item page so we can highlight it
+      let activeItemPage = -1;
+      for (const sec of config.sections) {
+        for (const item of sec.items) {
+          if (item.page <= currentPage) activeItemPage = item.page;
+        }
+      }
+
+      config.sections.forEach((section) => {
+        const filteredItems = section.items.filter((item) => {
+          if (!query) return true;
+          return (
+            item.title.toLowerCase().includes(query) ||
+            section.group.toLowerCase().includes(query) ||
+            String(item.page) === query
+          );
+        });
+
+        if (filteredItems.length === 0) return;
+
+        const groupWrapper = document.createElement('div');
+        groupWrapper.className = 'mb-2';
+
+        const header = document.createElement('div');
+        header.className = 'px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-900/80 bg-[#F4F1EA] rounded-lg mb-1';
+        header.textContent = section.group;
+        groupWrapper.appendChild(header);
+
+        const list = document.createElement('div');
+        list.className = 'space-y-0.5';
+
+        filteredItems.forEach((item) => {
+          const isCurrent = item.page === activeItemPage;
+          const hasNotes = annotatedSet.has(item.page) || annotatedSet.has(item.page + 1);
+
+          const btn = document.createElement('button');
+          btn.onclick = () => {
+            goToBookPage(item.page);
+            if (window.innerWidth < 768) toggleSidebar();
+          };
+          btn.className = `w-full text-left px-2.5 py-2 rounded-xl text-xs sm:text-[13px] flex items-center justify-between gap-2 transition-colors ${
+            isCurrent
+              ? 'bg-blue-600 text-white font-semibold shadow-xs'
+              : 'hover:bg-[#F4F1EA] text-gray-800'
+          }`;
+
+          btn.innerHTML = `
+            <span class="truncate flex items-center gap-1.5">
+              ${hasNotes ? `<span class="w-1.5 h-1.5 rounded-full ${isCurrent ? 'bg-amber-300' : 'bg-emerald-500'} shrink-0" title="Є рукописні нотатки"></span>` : ''}
+              <span class="truncate">${item.title}</span>
+            </span>
+            <span class="text-[11px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${
+              isCurrent ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-600'
+            }">с. ${item.page}</span>
+          `;
+          list.appendChild(btn);
+        });
+
+        groupWrapper.appendChild(list);
+        container.appendChild(groupWrapper);
+      });
+    }
+
+    function clearTocSearch() {
+      document.getElementById('toc-search-input').value = '';
+      renderTOC();
+    }
+
+    function toggleSidebar() {
+      state.sidebarOpen = !state.sidebarOpen;
+      updateSidebarVisibility();
+    }
+
+    function updateSidebarVisibility() {
+      const sidebar = document.getElementById('toc-sidebar');
+      if (state.sidebarOpen) {
+        sidebar.classList.remove('-translate-x-full', 'hidden');
+        sidebar.classList.add('flex');
+      } else {
+        sidebar.classList.add('hidden');
+        sidebar.classList.remove('flex');
+      }
+    }
+
+    function jumpToNextAnnotated() {
+      const bookId = state.activeBook;
+      const cur = state.booksMeta[bookId].currentBookPage;
+      const pages = Object.keys(state.annotationsCache)
+        .filter((k) => k.startsWith(`${bookId}_`))
+        .filter((k) => {
+          const d = state.annotationsCache[k];
+          return (d.strokes && d.strokes.length > 0) || (d.notes && d.notes.length > 0);
+        })
+        .map((k) => parseInt(k.split('_')[1], 10))
+        .sort((a, b) => a - b);
+
+      if (pages.length === 0) {
+        showToast('У цьому підручнику ще немає нотаток');
+        return;
+      }
+      const next = pages.find((p) => p > cur) || pages[0];
+      goToBookPage(next);
+    }
+
+    // =========================================================================
+    // 5. HIGH-DPI RETINA PDF RENDERING & ZOOM
+    // =========================================================================
+    async function renderCurrentPage() {
+      const bookId = state.activeBook;
+      const pdfDoc = state.pdfDocs[bookId];
+      if (!pdfDoc) return;
+
+      const meta = state.booksMeta[bookId];
+      const bookPage = meta.currentBookPage;
+      const pdfPageNum = getPdfPageIndex(bookId, bookPage);
+
+      // Update Header & Breadcrumb indicators
+      document.getElementById('page-jump-input').value = bookPage;
+      document.getElementById('badge-book-page').textContent = bookPage;
+      document.getElementById('badge-pdf-page').textContent = pdfPageNum;
+      document.getElementById('bottom-page-indicator').textContent = `Сторінка книги ${bookPage} з ${meta.numPages}`;
+      document.getElementById('current-unit-breadcrumb').textContent = findSectionTitleForPage(bookId, bookPage);
+
+      const overlay = document.getElementById('page-loading-overlay');
+      overlay.classList.remove('hidden');
+
+      try {
+        if (state.renderTask) {
+          try { state.renderTask.cancel(); } catch (_) {}
+        }
+
+        const page = await pdfDoc.getPage(pdfPageNum);
+        const unscaledViewport = page.getViewport({ scale: 1.0 });
+
+        // Compute optimal scale for Fit Width vs Manual Zoom
+        const viewportContainer = document.getElementById('viewport-scroll');
+        const availableWidth = Math.max(300, viewportContainer.clientWidth - (window.innerWidth < 640 ? 24 : 56));
+        const maxComfortableWidth = Math.min(availableWidth, 980);
+
+        if (state.zoomMode === 'fit') {
+          state.scale = maxComfortableWidth / unscaledViewport.width;
+          document.getElementById('zoom-label').textContent = 'Авто';
+        } else {
+          document.getElementById('zoom-label').textContent = `${Math.round(state.scale * 100)}%`;
+        }
+
+        const cssViewport = page.getViewport({ scale: state.scale });
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5); // Crisp Retina rendering on iPad
+
+        const pdfCanvas = document.getElementById('pdf-canvas');
+        const drawCanvas = document.getElementById('draw-canvas');
+        const stack = document.getElementById('canvas-stack');
+
+        // Set CSS dimensions
+        stack.style.width = `${cssViewport.width}px`;
+        stack.style.height = `${cssViewport.height}px`;
+        pdfCanvas.style.width = `${cssViewport.width}px`;
+        pdfCanvas.style.height = `${cssViewport.height}px`;
+
+        // Set physical Retina pixel buffers
+        pdfCanvas.width = Math.floor(cssViewport.width * dpr);
+        pdfCanvas.height = Math.floor(cssViewport.height * dpr);
+
+        drawCanvas.width = Math.floor(cssViewport.width * dpr);
+        drawCanvas.height = Math.floor(cssViewport.height * dpr);
+
+        const pdfCtx = pdfCanvas.getContext('2d');
+        pdfCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const renderContext = {
+          canvasContext: pdfCtx,
+          viewport: cssViewport
+        };
+
+        state.renderTask = page.render(renderContext);
+        await state.renderTask.promise;
+
+        // Redraw all saved Apple Pencil strokes and Sticky Notes for this page
+        redrawAnnotations();
+        renderStickyNotes();
+        updateUndoRedoButtons();
+      } catch (err) {
+        if (err?.name !== 'RenderingCancelledException') {
+          console.error('Render error:', err);
+        }
+      } finally {
+        overlay.classList.add('hidden');
+      }
+    }
+
+    function adjustZoom(delta) {
+      state.zoomMode = 'manual';
+      state.scale = Math.max(0.6, Math.min(2.6, state.scale + delta));
+      renderCurrentPage();
+    }
+
+    function fitWidth() {
+      state.zoomMode = 'fit';
+      renderCurrentPage();
+    }
+
+    // =========================================================================
+    // 6. APPLE PENCIL & ANNOTATION ENGINE (PALM REJECTION + PRESSURE + VECTOR STROKES)
+    // =========================================================================
+    function getPageKey() {
+      const bookId = state.activeBook;
+      const page = state.booksMeta[bookId].currentBookPage;
+      return `${bookId}_${page}`;
+    }
+
+    function getCurrentPageData() {
+      const key = getPageKey();
+      if (!state.annotationsCache[key]) {
+        state.annotationsCache[key] = { strokes: [], notes: [] };
+      }
+      return state.annotationsCache[key];
+    }
+
+    async function persistCurrentPageData() {
+      const key = getPageKey();
+      const data = getCurrentPageData();
+      const statusEl = document.getElementById('save-status');
+      if (statusEl) {
+        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span><span>Збереження...</span>`;
+      }
+
+      await dbPut('annotations', {
+        key,
+        bookId: state.activeBook,
+        bookPage: state.booksMeta[state.activeBook].currentBookPage,
+        strokes: data.strokes,
+        notes: data.notes,
+        updatedAt: Date.now()
+      });
+
+      if (statusEl) {
+        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Збережено ✓</span>`;
+      }
+      renderTOC();
+    }
+
+    function togglePalmRejection() {
+      state.palmRejection = !state.palmRejection;
+      updatePalmRejectionUI();
+      savePrefs();
+      showToast(
+        state.palmRejection
+          ? 'Режим «Лише Apple Pencil»: рука не залишає слідів, палець прокручує сторінку'
+          : 'Режим «Палець + Pencil»: можна писати пальцем або мишкою'
+      );
+    }
+
+    function updatePalmRejectionUI() {
+      const btn = document.getElementById('palm-rejection-btn');
+      const label = document.getElementById('palm-rejection-label');
+      const drawCanvas = document.getElementById('draw-canvas');
+
+      if (state.palmRejection) {
+        btn.className = 'btn-touch px-2.5 sm:px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 transition-colors bg-blue-50 border-blue-300 text-blue-800';
+        label.textContent = 'Лише Pencil';
+        drawCanvas.classList.add('pencil-only');
+        drawCanvas.classList.remove('allow-touch-draw');
+      } else {
+        btn.className = 'btn-touch px-2.5 sm:px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 transition-colors bg-amber-50 border-amber-300 text-amber-900';
+        label.textContent = 'Палець + Pencil';
+        drawCanvas.classList.remove('pencil-only');
+        drawCanvas.classList.add('allow-touch-draw');
+      }
+    }
+
+    function selectTool(toolName) {
+      state.tool = toolName;
+      ['pen', 'highlighter', 'eraser', 'note'].forEach((t) => {
+        const el = document.getElementById(`tool-${t}`);
+        if (!el) return;
+        if (t === toolName) {
+          el.className = 'btn-touch px-2.5 rounded-xl flex items-center gap-1.5 text-xs font-bold border border-blue-600 bg-blue-600 text-white shadow-xs shrink-0';
+        } else {
+          el.className = 'btn-touch px-2.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 shrink-0';
+        }
+      });
+
+      renderColorSwatches();
+      updateThicknessIndicator();
+    }
+
+    function renderColorSwatches() {
+      const container = document.getElementById('color-swatches');
+      container.innerHTML = '';
+
+      if (state.tool === 'eraser' || state.tool === 'note') {
+        container.classList.add('hidden');
+        return;
+      }
+      container.classList.remove('hidden');
+
+      const palette = state.tool === 'highlighter' ? HIGHLIGHTER_COLORS : PEN_COLORS;
+      const activeHex = state.tool === 'highlighter' ? state.highlighterColor : state.penColor;
+
+      palette.forEach((c) => {
+        const btn = document.createElement('button');
+        btn.title = c.name;
+        btn.onclick = () => {
+          if (state.tool === 'highlighter') state.highlighterColor = c.hex;
+          else state.penColor = c.hex;
+          renderColorSwatches();
+        };
+        const isSelected = c.hex === activeHex;
+        btn.className = `w-8 h-8 rounded-full flex items-center justify-center transition-transform ${
+          isSelected ? 'ring-2 ring-offset-2 ring-blue-600 scale-110' : 'opacity-85 hover:opacity-100'
+        }`;
+        btn.style.backgroundColor = c.hex;
+        container.appendChild(btn);
+      });
+    }
+
+    function cycleThickness() {
+      state.thicknessIndex = (state.thicknessIndex + 1) % 3;
+      updateThicknessIndicator();
+    }
+
+    function updateThicknessIndicator() {
+      const dot = document.getElementById('thickness-dot');
+      const sizes = [5, 9, 14];
+      const px = sizes[state.thicknessIndex];
+      dot.style.width = `${px}px`;
+      dot.style.height = `${px}px`;
+      dot.style.backgroundColor =
+        state.tool === 'highlighter' ? state.highlighterColor : state.penColor;
+    }
+
+    function setupCanvasEvents() {
+      const canvas = document.getElementById('draw-canvas');
+
+      canvas.addEventListener('pointerdown', (e) => {
+        // Strict Apple Pencil palm rejection check:
+        // If palmRejection is ON, ignore finger touches (`pointerType === 'touch'`) so user can rest palm & scroll!
+        if (state.palmRejection && e.pointerType === 'touch') {
+          return;
+        }
+
+        const rect = canvas.getBoundingClientRect();
+        const normX = (e.clientX - rect.left) / rect.width;
+        const normY = (e.clientY - rect.top) / rect.height;
+
+        // If Sticky Note tool is active, open note creation modal at tapped spot
+        if (state.tool === 'note') {
+          e.preventDefault();
+          openNewNoteModal(normX, normY);
+          return;
+        }
+
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        state.isDrawing = true;
+        state.activePointerId = e.pointerId;
+
+        if (state.tool === 'eraser') {
+          eraseAtPoint(normX, normY);
+          return;
+        }
+
+        const pressure = e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 0.5;
+        const isHighlighter = state.tool === 'highlighter';
+        const widthRatio = isHighlighter
+          ? HIGHLIGHTER_WIDTHS[state.thicknessIndex]
+          : PEN_WIDTHS[state.thicknessIndex];
+
+        state.currentStroke = {
+          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+          tool: state.tool,
+          color: isHighlighter ? state.highlighterColor : state.penColor,
+          widthRatio,
+          points: [{ x: normX, y: normY, p: pressure }]
+        };
+
+        redrawAnnotations();
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.isDrawing || e.pointerId !== state.activePointerId) return;
+        if (state.palmRejection && e.pointerType === 'touch') return;
+
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const normX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const normY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+
+        if (state.tool === 'eraser') {
+          eraseAtPoint(normX, normY);
+          return;
+        }
+
+        if (!state.currentStroke) return;
+        const pressure = e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 0.5;
+        state.currentStroke.points.push({ x: normX, y: normY, p: pressure });
+
+        // Render live stroke smoothly
+        redrawAnnotations();
+      });
+
+      const finishStroke = async (e) => {
+        if (!state.isDrawing || e.pointerId !== state.activePointerId) return;
+        state.isDrawing = false;
+        state.activePointerId = null;
+
+        if (state.currentStroke && state.currentStroke.points.length > 0) {
+          const data = getCurrentPageData();
+          data.strokes.push(state.currentStroke);
+          state.currentStroke = null;
+          state.redoStack = [];
+          redrawAnnotations();
+          updateUndoRedoButtons();
+          await persistCurrentPageData();
+        }
+      };
+
+      canvas.addEventListener('pointerup', finishStroke);
+      canvas.addEventListener('pointercancel', finishStroke);
+    }
+
+    // Object/Stroke Eraser: removes any stroke touched by the eraser radius
+    async function eraseAtPoint(normX, normY) {
+      const data = getCurrentPageData();
+      if (!data.strokes || data.strokes.length === 0) return;
+
+      const hitRadius = 0.018; // ~1.8% of page width
+      const beforeCount = data.strokes.length;
+
+      data.strokes = data.strokes.filter((stroke) => {
+        return !stroke.points.some((pt) => {
+          const dx = pt.x - normX;
+          const dy = pt.y - normY;
+          return Math.hypot(dx, dy) <= hitRadius;
+        });
+      });
+
+      if (data.strokes.length !== beforeCount) {
+        redrawAnnotations();
+        updateUndoRedoButtons();
+        await persistCurrentPageData();
+      }
+    }
+
+    // Draw all stored strokes onto any target 2D canvas context
+    function renderStrokesToContext(ctx, canvasWidth, canvasHeight, strokesList) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      for (const stroke of strokesList) {
+        if (!stroke.points || stroke.points.length === 0) continue;
+
+        const isHighlighter = stroke.tool === 'highlighter';
+        ctx.globalAlpha = isHighlighter ? 0.34 : 0.96;
+        ctx.globalCompositeOperation = isHighlighter ? 'multiply' : 'source-over';
+        ctx.strokeStyle = stroke.color;
+        ctx.fillStyle = stroke.color;
+
+        const basePxWidth = Math.max(1.2, stroke.widthRatio * canvasWidth);
+
+        if (stroke.points.length === 1) {
+          const pt = stroke.points[0];
+          ctx.beginPath();
+          ctx.arc(pt.x * canvasWidth, pt.y * canvasHeight, basePxWidth / 2, 0, Math.PI * 2);
+          ctx.fill();
+          continue;
+        }
+
+        // Smooth quadratic curve interpolation with subtle Apple Pencil pressure variation
+        ctx.beginPath();
+        const p0 = stroke.points[0];
+        ctx.moveTo(p0.x * canvasWidth, p0.y * canvasHeight);
+
+        for (let i = 1; i < stroke.points.length; i++) {
+          const prev = stroke.points[i - 1];
+          const curr = stroke.points[i];
+          const midX = ((prev.x + curr.x) / 2) * canvasWidth;
+          const midY = ((prev.y + curr.y) / 2) * canvasHeight;
+
+          if (!isHighlighter) {
+            const pressureFactor = 0.72 + (curr.p || 0.5) * 0.56;
+            ctx.lineWidth = basePxWidth * pressureFactor;
+          } else {
+            ctx.lineWidth = basePxWidth;
+          }
+
+          ctx.quadraticCurveTo(prev.x * canvasWidth, prev.y * canvasHeight, midX, midY);
+        }
+
+        const last = stroke.points[stroke.points.length - 1];
+        ctx.lineTo(last.x * canvasWidth, last.y * canvasHeight);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function redrawAnnotations() {
+      const canvas = document.getElementById('draw-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const data = getCurrentPageData();
+      const allStrokes = state.currentStroke
+        ? [...data.strokes, state.currentStroke]
+        : data.strokes;
+
+      renderStrokesToContext(ctx, canvas.width, canvas.height, allStrokes);
+    }
+
+    async function undoStroke() {
+      const data = getCurrentPageData();
+      if (data.strokes.length === 0) return;
+      const popped = data.strokes.pop();
+      state.redoStack.push(popped);
+      redrawAnnotations();
+      updateUndoRedoButtons();
+      await persistCurrentPageData();
+    }
+
+    async function redoStroke() {
+      if (state.redoStack.length === 0) return;
+      const restored = state.redoStack.pop();
+      const data = getCurrentPageData();
+      data.strokes.push(restored);
+      redrawAnnotations();
+      updateUndoRedoButtons();
+      await persistCurrentPageData();
+    }
+
+    function updateUndoRedoButtons() {
+      const data = getCurrentPageData();
+      document.getElementById('undo-btn').disabled = data.strokes.length === 0;
+      document.getElementById('redo-btn').disabled = state.redoStack.length === 0;
+    }
+
+    function confirmClearPage() {
+      const data = getCurrentPageData();
+      if (data.strokes.length === 0 && data.notes.length === 0) {
+        showToast('Сторінка вже чиста');
+        return;
+      }
+      document.getElementById('confirm-modal').classList.remove('hidden');
+      document.getElementById('confirm-action-btn').onclick = async () => {
+        data.strokes = [];
+        data.notes = [];
+        state.redoStack = [];
+        redrawAnnotations();
+        renderStickyNotes();
+        updateUndoRedoButtons();
+        await persistCurrentPageData();
+        closeConfirmModal();
+        showToast('Сторінку очищено');
+      };
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 7. STICKY TEXT NOTES ON PAGE
+    // =========================================================================
+    let pendingNoteCoords = { x: 0.5, y: 0.5 };
+
+    function openNewNoteModal(normX, normY) {
+      pendingNoteCoords = { x: normX, y: normY };
+      state.editingNoteId = null;
+      document.getElementById('note-textarea').value = '';
+      document.getElementById('delete-note-btn').classList.add('hidden');
+      document.getElementById('note-editor-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('note-textarea').focus(), 50);
+    }
+
+    function openEditNoteModal(noteId) {
+      const data = getCurrentPageData();
+      const note = data.notes.find((n) => n.id === noteId);
+      if (!note) return;
+      state.editingNoteId = noteId;
+      document.getElementById('note-textarea').value = note.text;
+      document.getElementById('delete-note-btn').classList.remove('hidden');
+      document.getElementById('note-editor-modal').classList.remove('hidden');
+    }
+
+    function closeNoteModal() {
+      document.getElementById('note-editor-modal').classList.add('hidden');
+      state.editingNoteId = null;
+    }
+
+    async function saveCurrentNote() {
+      const text = document.getElementById('note-textarea').value.trim();
+      if (!text) {
+        closeNoteModal();
+        return;
+      }
+
+      const data = getCurrentPageData();
+      if (state.editingNoteId) {
+        const note = data.notes.find((n) => n.id === state.editingNoteId);
+        if (note) note.text = text;
+      } else {
+        data.notes.push({
+          id: String(Date.now()),
+          x: pendingNoteCoords.x,
+          y: pendingNoteCoords.y,
+          text
+        });
+      }
+
+      closeNoteModal();
+      renderStickyNotes();
+      await persistCurrentPageData();
+      // Return tool to pen automatically for smooth workflow
+      selectTool('pen');
+    }
+
+    async function deleteCurrentNote() {
+      if (!state.editingNoteId) return;
+      const data = getCurrentPageData();
+      data.notes = data.notes.filter((n) => n.id !== state.editingNoteId);
+      closeNoteModal();
+      renderStickyNotes();
+      await persistCurrentPageData();
+    }
+
+    function renderStickyNotes() {
+      const layer = document.getElementById('notes-layer');
+      layer.innerHTML = '';
+      const data = getCurrentPageData();
+      if (!data.notes) return;
+
+      data.notes.forEach((note) => {
+        const badge = document.createElement('button');
+        badge.onclick = (e) => {
+          e.stopPropagation();
+          openEditNoteModal(note.id);
+        };
+        badge.style.left = `${note.x * 100}%`;
+        badge.style.top = `${note.y * 100}%`;
+        badge.className = 'sticky-pin pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 max-w-[180px] bg-amber-100/95 border border-amber-400 text-amber-950 text-[11px] font-medium px-2.5 py-1.5 rounded-xl text-left leading-snug';
+        badge.innerHTML = `<span class="line-clamp-2">📝 ${escapeHtml(note.text)}</span>`;
+        layer.appendChild(badge);
+      });
+    }
+
+    // =========================================================================
+    // 8. SETTINGS MODAL, JSON BACKUP / IMPORT & PNG PAGE EXPORT
+    // =========================================================================
+    function openSettingsModal() {
+      updateUploadStatusLabels();
+      const config = BOOKS_CONFIG[state.activeBook];
+      const meta = state.booksMeta[state.activeBook];
+      document.getElementById('offset-book-name').textContent = `${config.shortName}:`;
+      document.getElementById('offset-value-display').textContent = (meta.offset > 0 ? `+${meta.offset}` : meta.offset);
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    async function exportBackupJSON() {
+      try {
+        const allAnnotations = await dbGetAll('annotations');
+        const backup = {
+          app: 'StudyPad_iPad',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          annotations: allAnnotations
+        };
+
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `StudyPad_Notes_Backup_${dateStr}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Резервну копію нотаток збережено ✓');
+      } catch (err) {
+        console.error('Export backup error:', err);
+        showToast('Помилка створення резервної копії');
+      }
+    }
+
+    async function importBackupJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed || !Array.isArray(parsed.annotations)) {
+          throw new Error('Invalid backup format');
+        }
+
+        for (const item of parsed.annotations) {
+          if (item.key) {
+            state.annotationsCache[item.key] = {
+              strokes: item.strokes || [],
+              notes: item.notes || []
+            };
+            await dbPut('annotations', item);
+          }
+        }
+
+        redrawAnnotations();
+        renderStickyNotes();
+        renderTOC();
+        updateUndoRedoButtons();
+        closeSettingsModal();
+        showToast(`Відновлено нотатки для ${parsed.annotations.length} сторінок ✓`);
+      } catch (err) {
+        console.error('Import backup error:', err);
+        showToast('Невірний формат файлу бекапу');
+      }
+      event.target.value = '';
+    }
+
+    function exportCurrentPagePNG() {
+      const pdfCanvas = document.getElementById('pdf-canvas');
+      const drawCanvas = document.getElementById('draw-canvas');
+      if (!pdfCanvas || pdfCanvas.width === 0) {
+        showToast('Спочатку відкрийте сторінку підручника');
+        return;
+      }
+
+      // Composite PDF + Ink onto a single export canvas
+      const merged = document.createElement('canvas');
+      merged.width = pdfCanvas.width;
+      merged.height = pdfCanvas.height;
+      const mCtx = merged.getContext('2d');
+      mCtx.drawImage(pdfCanvas, 0, 0);
+      mCtx.drawImage(drawCanvas, 0, 0);
+
+      const bookId = state.activeBook;
+      const pageNum = state.booksMeta[bookId].currentBookPage;
+      const link = document.createElement('a');
+      link.download = `${BOOKS_CONFIG[bookId].shortName.replace(/\s+/g, '_')}_page_${pageNum}.png`;
+      link.href = merged.toDataURL('image/png');
+      link.click();
+      showToast('Сторінку збережено як PNG ✓');
+    }
+
+    // =========================================================================
+    // 9. HELPERS
+    // =========================================================================
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
