@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>English Study Workspace — iPad & Apple Pencil</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -20,18 +20,18 @@
       -webkit-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
-      overscroll-behavior: none;
     }
     #top-toolbar {
       position: relative;
       z-index: 50;
-      min-height: 54px;
+      min-height: 56px;
       background: #ffffff;
-      border-bottom: 1px solid #cbd5e1;
+      border-bottom: 1px solid #e2e8f0;
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
       flex-shrink: 0;
@@ -45,7 +45,7 @@
       width: 100%;
       overflow: auto;
       -webkit-overflow-scrolling: touch;
-      overscroll-behavior: contain;
+      touch-action: pan-x pan-y pinch-zoom;
       padding: 16px;
       display: flex;
       justify-content: center;
@@ -61,16 +61,20 @@
       box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
       background: #ffffff;
       flex-shrink: 0;
+      transform-origin: top center;
     }
     .ink-canvas {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-      touch-action: none;
+      touch-action: pan-x pan-y pinch-zoom;
       -webkit-touch-callout: none;
       -webkit-user-select: none;
       user-select: none;
+    }
+    .ink-canvas.pencil-drawing {
+      touch-action: none !important;
     }
     .sticky-note {
       position: absolute;
@@ -78,8 +82,8 @@
       max-width: 240px;
       background: #fef08a;
       border: 1px solid #eab308;
-      border-radius: 8px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+      border-radius: 10px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
       z-index: 25;
       font-size: 13px;
       line-height: 1.35;
@@ -92,82 +96,82 @@
 </head>
 <body class="flex flex-col text-slate-800">
 
-  <!-- Фіксована верхня панель меню -->
+  <!-- Верхня панель меню у стилі першої версії -->
   <header id="top-toolbar">
-    <button id="btn-toc" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold shrink-0">
-      ☰ Зміст
-    </button>
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="btn-toc" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-sm font-medium shrink-0">
+        Зміст
+      </button>
 
-    <select id="book-select" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold shrink-0 max-w-[195px]">
-      <option value="vocab">English Vocabulary in Use (265)</option>
-      <option value="oxford">Oxford Exam Trainer B1 (207)</option>
-    </select>
+      <select id="book-select" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-medium max-w-[225px] truncate shrink-0">
+        <option value="vocab">English Vocabulary in Use (265 стор.)</option>
+        <option value="oxford">Oxford Exam Trainer B1 (207 стор.)</option>
+      </select>
 
-    <button id="btn-library" type="button" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold shrink-0">
-      PDF / Бекап
-    </button>
-
-    <div class="h-5 w-px bg-slate-200 shrink-0"></div>
+      <button id="btn-library" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-sm font-medium shrink-0">
+        PDF файли
+      </button>
+    </div>
 
     <!-- Навігація по сторінках -->
-    <div class="flex items-center gap-1 shrink-0">
-      <button id="btn-prev" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs font-bold">◀</button>
-      <input id="page-input" type="number" min="1" value="1" class="w-14 px-1.5 py-1 rounded-lg border border-slate-300 text-center text-xs font-bold" />
-      <span id="page-total" class="text-xs text-slate-500 font-medium">/ 265</span>
-      <button id="btn-next" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs font-bold">▶</button>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-prev" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-sm">◀</button>
+      <label class="text-xs text-slate-500 hidden md:inline">Стор.</label>
+      <input id="page-input" type="number" min="1" value="1" class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-center text-sm font-semibold" />
+      <span id="page-total" class="text-xs text-slate-500">/ 265</span>
+      <button id="btn-next" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-sm">▶</button>
     </div>
-
-    <div class="h-5 w-px bg-slate-200 shrink-0"></div>
 
     <!-- Інструменти -->
-    <div class="flex items-center gap-1 shrink-0">
-      <button data-tool="pen" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Перо</button>
-      <button data-tool="highlighter" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Маркер</button>
-      <button data-tool="eraser" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Гумка</button>
-      <button data-tool="note" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">+ Нотатка</button>
-      <button data-tool="pan" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Рука</button>
-    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button data-tool="pen" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium">Перо</button>
+      <button data-tool="highlighter" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium">Маркер</button>
+      <button data-tool="eraser" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium">Гумка</button>
+      <button data-tool="note" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium">Нотатка</button>
+      <button data-tool="pan" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium">Навігація</button>
 
-    <input id="color-picker" type="color" value="#1d4ed8" class="w-7 h-7 rounded cursor-pointer border border-slate-300 bg-transparent shrink-0" title="Колір" />
+      <input id="color-picker" type="color" value="#1d4ed8" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent shrink-0" title="Колір" />
 
-    <button id="btn-pencil-only" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold shrink-0">
-      Лише Pencil
-    </button>
+      <button id="btn-pencil-only" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium shrink-0" title="Лише Apple Pencil малює, пальці масштабують і гортають">
+        Лише Pencil
+      </button>
 
-    <button id="btn-undo" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs font-bold shrink-0" title="Скасувати штрих">↶</button>
+      <button id="btn-undo" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs shrink-0" title="Скасувати">↶</button>
 
-    <!-- Масштаб -->
-    <div class="flex items-center gap-1 shrink-0">
-      <button id="btn-zoom-out" type="button" class="px-2 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs font-bold">−</button>
-      <span id="zoom-label" class="text-xs w-10 text-center font-medium">115%</span>
-      <button id="btn-zoom-in" type="button" class="px-2 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs font-bold">+</button>
+      <!-- Масштаб і підгонка по екрану -->
+      <button id="btn-fit" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium shrink-0" title="Вмістити сторінку по ширині екрана">
+        По екрану
+      </button>
+      <button id="btn-zoom-out" type="button" class="px-2 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs shrink-0">−</button>
+      <span id="zoom-label" class="text-xs w-11 text-center shrink-0">100%</span>
+      <button id="btn-zoom-in" type="button" class="px-2 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs shrink-0">+</button>
     </div>
   </header>
 
   <!-- Основна робоча область -->
   <div class="flex flex-1 min-h-0 relative overflow-hidden">
-    <!-- Боковий зміст -->
-    <aside id="toc-drawer" class="w-72 sm:w-80 bg-white border-r border-slate-200 flex flex-col shrink-0 z-30 hidden">
+    <!-- Бокова панель змісту -->
+    <aside id="toc-drawer" class="w-80 bg-white border-r border-slate-200 flex flex-col shrink-0 z-30 hidden">
       <div class="p-3 border-b border-slate-200 space-y-2">
         <div class="flex items-center justify-between">
-          <h2 class="font-bold text-sm">Зміст підручника</h2>
-          <button id="btn-close-toc" type="button" class="text-slate-500 hover:text-slate-800 text-sm px-2 py-0.5">✕</button>
+          <h2 class="font-semibold text-sm">Зміст підручника</h2>
+          <button id="btn-close-toc" type="button" class="text-slate-400 hover:text-slate-700 text-sm px-1.5">✕</button>
         </div>
         <input id="toc-search" type="text" placeholder="Пошук юніта (напр. 75) або сторінки..." class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300" />
         <div class="flex items-center justify-between text-xs text-slate-600">
           <span>Зсув сторінок PDF:</span>
-          <input id="offset-input" type="number" value="0" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 text-center font-semibold" />
+          <input id="offset-input" type="number" value="0" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 text-center font-medium" />
         </div>
       </div>
       <div id="toc-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
     </aside>
 
-    <!-- Полотно книги -->
+    <!-- Полотно перегляду книги -->
     <main id="viewer-scroll">
-      <div id="empty-state" class="max-w-lg w-full bg-white rounded-2xl border border-slate-200 p-6 mt-6 text-center shadow-sm">
+      <div id="empty-state" class="max-w-lg w-full bg-white rounded-2xl border border-slate-200 p-6 mt-8 text-center shadow-sm">
         <h1 class="text-lg font-bold mb-2">Оберіть PDF-підручник</h1>
         <p class="text-sm text-slate-600 mb-4">
-          Завантажте локальний PDF-файл один раз — він збережеться у пам'яті браузера на цьому iPad разом із вашими записами.
+          Оберіть локальний PDF-файл обраного підручника. Файл та ваші нотатки зберігаються у локальній пам'яті браузера цього пристрою.
         </p>
         <div class="flex flex-col sm:flex-row gap-3 justify-center">
           <label class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium cursor-pointer">
@@ -190,17 +194,17 @@
     </main>
   </div>
 
-  <!-- Модальне вікно файлів і бекапу -->
+  <!-- Модальне вікно PDF та бекапу -->
   <div id="library-modal" class="fixed inset-0 bg-slate-900/40 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base">PDF-підручники та резервна копія</h3>
-        <button id="btn-close-modal" type="button" class="text-slate-500 hover:text-slate-800 px-2">✕</button>
+        <h3 class="font-bold text-base">Керування PDF та резервною копією</h3>
+        <button id="btn-close-modal" type="button" class="text-slate-400 hover:text-slate-700">✕</button>
       </div>
       <div class="space-y-2 text-sm">
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200">
           <div>
-            <div class="font-semibold">English Vocabulary in Use</div>
+            <div class="font-medium">English Vocabulary in Use</div>
             <div id="status-vocab" class="text-xs text-slate-500">Не завантажено</div>
           </div>
           <label class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-medium cursor-pointer">
@@ -210,7 +214,7 @@
         </div>
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200">
           <div>
-            <div class="font-semibold">Oxford Exam Trainer B1</div>
+            <div class="font-medium">Oxford Exam Trainer B1</div>
             <div id="status-oxford" class="text-xs text-slate-500">Не завантажено</div>
           </div>
           <label class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-medium cursor-pointer">
@@ -322,7 +326,8 @@
     let currentBook = 'vocab';
     let currentPage = 1;
     let pageOffset = 0;
-    let scale = 1.15;
+    let scale = 1.0;
+    let autoFitOnLoad = true;
     let tool = 'pen';
     let penColor = '#1d4ed8';
     let pencilOnly = true;
@@ -332,6 +337,12 @@
     let pageData = { strokes: [], notes: [] };
     let activeStroke = null;
     let isDrawing = false;
+
+    // Підтримка pinch-to-zoom двома пальцями поверх canvas
+    let activeTouches = new Map();
+    let initialPinchDist = null;
+    let initialPinchScale = 1.0;
+    let pinchPreviewRatio = 1.0;
 
     const viewerScroll = document.getElementById('viewer-scroll');
     const emptyState = document.getElementById('empty-state');
@@ -354,8 +365,10 @@
     function setDrawingLock(locked) {
       if (locked) {
         viewerScroll.classList.add('drawing-lock');
+        inkCanvas.classList.add('pencil-drawing');
       } else {
         viewerScroll.classList.remove('drawing-lock');
+        inkCanvas.classList.remove('pencil-drawing');
       }
     }
 
@@ -364,16 +377,14 @@
       document.querySelectorAll('.tool-btn').forEach((btn) => {
         const active = btn.dataset.tool === tool;
         btn.className = active
-          ? 'tool-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold'
-          : 'tool-btn px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold';
+          ? 'tool-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium'
+          : 'tool-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium';
       });
       if (tool === 'pan') {
         inkCanvas.style.pointerEvents = 'none';
-        inkCanvas.style.touchAction = 'auto';
         setDrawingLock(false);
       } else {
         inkCanvas.style.pointerEvents = 'auto';
-        inkCanvas.style.touchAction = 'none';
       }
     }
 
@@ -491,16 +502,27 @@
       }
     }
 
-    async function renderCurrentPage() {
+    async function computeFitScale(page) {
+      const baseViewport = page.getViewport({ scale: 1 });
+      const availWidth = Math.max(280, viewerScroll.clientWidth - 32);
+      const availHeight = Math.max(360, viewerScroll.clientHeight - 32);
+      const widthScale = availWidth / baseViewport.width;
+      const heightScale = availHeight / baseViewport.height;
+      // Підганяємо так, щоб сторінка повністю вміщалася по ширині екрана iPad без обрізання
+      const fit = Math.min(widthScale, heightScale * 1.15);
+      return Math.max(0.45, Math.min(2.2, Number(fit.toFixed(2))));
+    }
+
+    async function renderCurrentPage(forceFit = false) {
       const bookMeta = BOOKS[currentBook];
       pageTotal.textContent = `/ ${bookMeta.totalPages}`;
       pageInput.max = String(bookMeta.totalPages);
-      zoomLabel.textContent = `${Math.round(scale * 100)}%`;
 
       const doc = pdfDocs[currentBook];
       if (!doc) {
         pageStage.classList.add('hidden');
         emptyState.classList.remove('hidden');
+        zoomLabel.textContent = `${Math.round(scale * 100)}%`;
         return;
       }
 
@@ -509,11 +531,19 @@
 
       const targetPdfPage = Math.max(1, Math.min(doc.numPages, currentPage + pageOffset));
       const page = await doc.getPage(targetPdfPage);
+
+      if (forceFit || autoFitOnLoad) {
+        scale = await computeFitScale(page);
+        autoFitOnLoad = false;
+      }
+      zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+
       const viewport = page.getViewport({ scale });
       const dpr = window.devicePixelRatio || 1;
 
       const cssWidth = Math.floor(viewport.width);
       const cssHeight = Math.floor(viewport.height);
+      pageStage.style.transform = '';
       pageStage.style.width = `${cssWidth}px`;
       pageStage.style.height = `${cssHeight}px`;
 
@@ -560,9 +590,52 @@
       }
     }
 
+    function touchDistance(t1, t2) {
+      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
+
+    // Pinch-to-zoom двома пальцями по сторінці
+    viewerScroll.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        isDrawing = false;
+        activeStroke = null;
+        setDrawingLock(false);
+        initialPinchDist = touchDistance(e.touches[0], e.touches[1]);
+        initialPinchScale = scale;
+        pinchPreviewRatio = 1.0;
+      }
+    }, { passive: true });
+
+    viewerScroll.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && initialPinchDist) {
+        e.preventDefault();
+        const dist = touchDistance(e.touches[0], e.touches[1]);
+        pinchPreviewRatio = Math.max(0.5, Math.min(2.2, dist / initialPinchDist));
+        const previewScale = Math.max(0.45, Math.min(2.8, initialPinchScale * pinchPreviewRatio));
+        pageStage.style.transform = `scale(${previewScale / initialPinchScale})`;
+        zoomLabel.textContent = `${Math.round(previewScale * 100)}%`;
+      }
+    }, { passive: false });
+
+    viewerScroll.addEventListener('touchend', (e) => {
+      if (initialPinchDist && e.touches.length < 2) {
+        const finalScale = Math.max(0.45, Math.min(2.8, Number((initialPinchScale * pinchPreviewRatio).toFixed(2))));
+        initialPinchDist = null;
+        pinchPreviewRatio = 1.0;
+        if (Math.abs(finalScale - scale) >= 0.03) {
+          scale = finalScale;
+          renderCurrentPage(false);
+        } else {
+          pageStage.style.transform = '';
+          zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+        }
+      }
+    }, { passive: true });
+
     inkCanvas.addEventListener('pointerdown', async (e) => {
       if (tool === 'pan') return;
 
+      // Коли активний «Лише Pencil», палець вільно прокручує і масштабує сторінку, а не малює
       if (pencilOnly && e.pointerType !== 'pen') {
         return;
       }
@@ -643,8 +716,9 @@
       pdfDocs[bookKey] = await loadingTask.promise;
       updateLibraryStatus();
       if (currentBook === bookKey) {
+        autoFitOnLoad = true;
         await loadAnnotationsForPage();
-        await renderCurrentPage();
+        await renderCurrentPage(true);
       }
     }
 
@@ -659,9 +733,10 @@
       currentBook = e.target.value;
       currentPage = 1;
       pageInput.value = '1';
+      autoFitOnLoad = true;
       renderToc(tocSearch.value);
       await loadAnnotationsForPage();
-      await renderCurrentPage();
+      await renderCurrentPage(true);
     });
 
     document.getElementById('btn-prev').addEventListener('click', () => goToBookPage(currentPage - 1));
@@ -679,10 +754,10 @@
     const pencilOnlyBtn = document.getElementById('btn-pencil-only');
     pencilOnlyBtn.addEventListener('click', () => {
       pencilOnly = !pencilOnly;
-      pencilOnlyBtn.textContent = pencilOnly ? 'Лише Pencil' : 'Pencil + Палець';
+      pencilOnlyBtn.textContent = pencilOnly ? 'Лише Pencil' : 'Будь-який дотик';
       pencilOnlyBtn.className = pencilOnly
-        ? 'px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold shrink-0'
-        : 'px-2.5 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold shrink-0';
+        ? 'px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium shrink-0'
+        : 'px-2.5 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-medium shrink-0';
     });
 
     document.getElementById('btn-undo').addEventListener('click', async () => {
@@ -693,14 +768,18 @@
       }
     });
 
+    document.getElementById('btn-fit').addEventListener('click', () => {
+      renderCurrentPage(true);
+    });
+
     document.getElementById('btn-zoom-in').addEventListener('click', () => {
-      scale = Math.min(2.5, Number((scale + 0.15).toFixed(2)));
-      renderCurrentPage();
+      scale = Math.min(2.8, Number((scale + 0.15).toFixed(2)));
+      renderCurrentPage(false);
     });
 
     document.getElementById('btn-zoom-out').addEventListener('click', () => {
-      scale = Math.max(0.6, Number((scale - 0.15).toFixed(2)));
-      renderCurrentPage();
+      scale = Math.max(0.45, Number((scale - 0.15).toFixed(2)));
+      renderCurrentPage(false);
     });
 
     document.getElementById('btn-toc').addEventListener('click', () => {
@@ -712,7 +791,7 @@
 
     offsetInput.addEventListener('change', () => {
       pageOffset = parseInt(offsetInput.value, 10) || 0;
-      renderCurrentPage();
+      renderCurrentPage(false);
     });
 
     const libraryModal = document.getElementById('library-modal');
@@ -761,6 +840,10 @@
       await loadAnnotationsForPage();
     });
 
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => renderCurrentPage(true), 250);
+    });
+
     (async function init() {
       selectTool('pen');
       renderToc();
@@ -779,7 +862,7 @@
         document.getElementById('storage-status').textContent = 'Увага: локальне сховище недоступне у поточному режимі браузера.';
       }
       await loadAnnotationsForPage();
-      await renderCurrentPage();
+      await renderCurrentPage(true);
     })();
   </script>
 </body>
