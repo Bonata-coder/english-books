@@ -1,7 +1,7 @@
-// IndexedDB: PDF-файли та анотації
+// IndexedDB: PDF-файли, анотації сторінок і словник
 (function (App) {
   const DB_NAME = 'StudyWorkspaceDB_v2';
-  const DB_VERSION = 1;
+  const DB_VERSION = 2; // v2: додано сховище «dictionary»
   let db = null;
 
   function open() {
@@ -11,6 +11,7 @@
         const d = e.target.result;
         if (!d.objectStoreNames.contains('pdfs')) d.createObjectStore('pdfs');
         if (!d.objectStoreNames.contains('annotations')) d.createObjectStore('annotations');
+        if (!d.objectStoreNames.contains('dictionary')) d.createObjectStore('dictionary');
       };
       req.onsuccess = () => { db = req.result; resolve(db); };
       req.onerror = () => reject(req.error);
@@ -31,6 +32,16 @@
       if (!db) return resolve();
       const tx = db.transaction(storeName, 'readwrite');
       tx.objectStore(storeName).put(value, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function del(storeName, key) {
+    return new Promise((resolve, reject) => {
+      if (!db) return resolve();
+      const tx = db.transaction(storeName, 'readwrite');
+      tx.objectStore(storeName).delete(key);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -62,5 +73,5 @@
     return false;
   }
 
-  App.storage = { open, get, put, getAll, requestPersist, isOpen: () => !!db };
+  App.storage = { open, get, put, del, getAll, requestPersist, isOpen: () => !!db };
 })(window.App);

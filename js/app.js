@@ -45,6 +45,7 @@
     $('viewer-scroll').scrollTop = 0;
   };
 
+  App.switchBook = switchBook;
   async function switchBook(book) {
     state.currentBook = book;
     App.saveSettings();
@@ -95,6 +96,31 @@
     const text = (doc) => (doc ? `Збережено (${doc.numPages} стор.)` : 'Не завантажено');
     $('status-vocab').textContent = text(state.pdfDocs.vocab);
     $('status-oxford').textContent = text(state.pdfDocs.oxford);
+    $('del-vocab').classList.toggle('hidden', !state.pdfDocs.vocab);
+    $('del-oxford').classList.toggle('hidden', !state.pdfDocs.oxford);
+  }
+
+  // Видалити PDF з пам'яті браузера, щоб завантажити інший файл. Записи й словник залишаються.
+  async function deletePdf(book) {
+    const title = App.BOOKS[book].title;
+    if (!confirm(`Видалити PDF «${title}» з пам'яті браузера?\n\nВаші записи, нотатки і словник залишаться. Після цього можна завантажити файл заново.`)) return;
+    try {
+      await App.storage.del('pdfs', book);
+    } catch (err) {
+      alert(`Не вдалося видалити: ${err && err.message ? err.message : err}`);
+      return;
+    }
+    const doc = state.pdfDocs[book];
+    state.pdfDocs[book] = null;
+    state.outlines[book] = null;
+    App.translate.resetCache(book);
+    if (doc) { try { doc.destroy(); } catch (_) {} }
+    updateLibraryStatus();
+    if (state.currentBook === book) {
+      App.translate.close();
+      App.toc.render();
+      await App.viewer.render();
+    }
   }
 
   function openPdf(buf) {
@@ -107,8 +133,11 @@
     try {
       const buf = await file.arrayBuffer();
       const doc = await openPdf(buf);
+      const oldDoc = state.pdfDocs[book];
       state.pdfDocs[book] = doc;
       state.outlines[book] = null;
+      App.translate.resetCache(book);
+      if (oldDoc) { try { oldDoc.destroy(); } catch (_) {} }
       try {
         await App.storage.put('pdfs', book, buf);
       } catch (err) {
@@ -146,6 +175,7 @@
 
   async function exportNotes() {
     const dump = await App.storage.getAll('annotations');
+    dump.__dictionary__ = await App.dictionary.getWords();
     const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -171,9 +201,11 @@
         });
         count++;
       }
+      const words = Array.isArray(data.__dictionary__) ? await App.dictionary.importWords(data.__dictionary__) : 0;
       await App.loadAnnotations();
       App.ink.redraw();
-      alert(`Імпортовано сторінок з нотатками: ${count}`);
+      if (App.dictionary.isOpen()) App.dictionary.render();
+      alert(`Імпортовано сторінок із записами: ${count}\nСлів у словник: ${words}`);
     } catch (err) {
       alert(`Не вдалося імпортувати файл: ${err.message}`);
     }
@@ -209,6 +241,17 @@
       App.saveSettings();
     });
 
+    $('btn-clear-page').addEventListener('click', () => {
+      const count = state.pageData.strokes.length;
+      if (!count) {
+        alert('На цій сторінці немає записів пером чи маркером.\nЯкщо ви бачите тут напис, він є частиною самого PDF-файлу, і застосунок не може його стерти.');
+        return;
+      }
+      if (!confirm(`Стерти всі записи пером і маркером на цій сторінці (${count})?\nНотатки залишаться. Повернути можна кнопкою ↶.`)) return;
+      App.ink.clearPage();
+      App.saveAnnotations();
+    });
+
     $('btn-undo').addEventListener('click', () => {
       if (App.ink.undo()) App.saveAnnotations();
     });
@@ -217,7 +260,11 @@
     $('btn-zoom-in').addEventListener('click', () => App.viewer.zoomBy(App.ZOOM.step));
     $('btn-zoom-out').addEventListener('click', () => App.viewer.zoomBy(-App.ZOOM.step));
 
-    $('btn-toc').addEventListener('click', () => App.toc.toggle());
+    // Зміст і Словник — по черзі, щоб сторінці лишалося місце
+    $('btn-toc').addEventListener('click', () => { App.dictionary.close(); App.toc.toggle(); });
+    $('btn-dict').addEventListener('click', () => { App.toc.close(); App.dictionary.toggle(); });
+    $('del-vocab').addEventListener('click', () => deletePdf('vocab'));
+    $('del-oxford').addEventListener('click', () => deletePdf('oxford'));
     $('btn-close-toc').addEventListener('click', () => App.toc.close());
     $('toc-search').addEventListener('input', () => App.toc.render());
 
@@ -271,6 +318,7 @@
     App.notes.init();
     App.gestures.init();
     App.toc.init();
+    App.dictionary.init();
     bindUI();
 
     $('book-select').value = state.currentBook;

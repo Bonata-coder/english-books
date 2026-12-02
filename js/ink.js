@@ -5,7 +5,7 @@
   const state = App.state;
   const PEN_WIDTH = 2.5;          // CSS-пікселі при масштабі, на якому малювали
   const HIGHLIGHTER_WIDTH = 16;
-  const ERASER_RADIUS = 12;       // CSS-пікселі на екрані
+  const ERASER_RADIUS = 18;       // CSS-пікселі на екрані
 
   let inkCanvas, liveCanvas, inkCtx, liveCtx;
   let cssW = 1, cssH = 1;
@@ -296,7 +296,19 @@
     return true;
   }
 
+  // Прибрати всі штрихи сторінки (можна повернути кнопкою ↶, поки не перегорнули сторінку)
+  function clearPage() {
+    const strokes = state.pageData.strokes;
+    if (!strokes.length) return 0;
+    const items = strokes.map((stroke, index) => ({ stroke, index }));
+    state.history.push({ type: 'erase', items });
+    state.pageData.strokes = [];
+    redraw();
+    return items.length;
+  }
+
   App.ink = {
+    clearPage,
     init,
     resize,
     redraw,

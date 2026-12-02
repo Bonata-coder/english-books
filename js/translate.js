@@ -219,13 +219,24 @@
     if (r.variants.length > 1) b.append(el('div', 'tb-muted', r.variants.slice(1).join(', ')));
     if (r.dict && r.dict.definition) b.append(el('div', 'tb-definition', r.dict.definition));
 
-    const save = el('button', 'tb-save btn-soft', '+ Зберегти як нотатку');
+    const save = el('button', 'tb-save btn-soft', '+ У словник');
     save.type = 'button';
-    save.addEventListener('click', () => {
-      const lines = [`${r.text}${r.dict && r.dict.phonetic ? ` ${r.dict.phonetic}` : ''} — ${r.variants.join(', ')}`];
-      const noteY = anchor.bottom < 0.72 ? anchor.bottom + 0.012 : Math.max(0, anchor.top - 0.1);
-      App.notes.add({ x: anchor.x, y: noteY }, lines.join('\n'), { focus: false });
-      close();
+    save.addEventListener('click', async () => {
+      save.disabled = true;
+      try {
+        const isNew = await App.dictionary.add({
+          word: r.text,
+          phonetic: r.dict ? r.dict.phonetic : '',
+          partOfSpeech: r.dict ? r.dict.partOfSpeech : '',
+          definition: r.dict ? r.dict.definition : '',
+          translations: r.variants
+        });
+        save.textContent = isNew ? '✓ Додано в словник' : '✓ Вже є — оновлено';
+        setTimeout(() => { if (bubble && bubble.contains(save)) close(); }, 1000);
+      } catch (_) {
+        save.disabled = false;
+        save.textContent = 'Не вдалося зберегти — ще раз';
+      }
     });
     b.append(save);
   }
@@ -267,5 +278,12 @@
     }
   }
 
-  App.translate = { onHighlight, close, wordsOnPage: getWords };
+  // Після видалення чи заміни PDF забуваємо, де стояли слова на його сторінках
+  function resetCache(book) {
+    for (const key of [...wordCache.keys()]) {
+      if (key.startsWith(`${book}:`)) wordCache.delete(key);
+    }
+  }
+
+  App.translate = { onHighlight, close, resetCache, wordsOnPage: getWords };
 })(window.App);
