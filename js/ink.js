@@ -184,6 +184,7 @@
     e.stopPropagation();
 
     if (e.pointerType === 'pen') App.gestures.cancelForPen();
+    App.translate.close();
 
     const pt = posOf(e);
 
@@ -247,6 +248,7 @@
       state.pageData.strokes.push(active);
       state.history.push({ type: 'add', stroke: active });
       drawStroke(inkCtx, inkCanvas, active, false);
+      if (active.tool === 'highlighter') App.translate.onHighlight(active);
     } else if (erasing && erasedNow.length) {
       state.history.push({ type: 'erase', items: erasedNow });
     }

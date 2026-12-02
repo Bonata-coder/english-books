@@ -21,7 +21,7 @@
   let lastPenTime = 0;
 
   function ignoredTarget(t) {
-    return !!(t && t.closest && t.closest('.sticky-note, #empty-state'));
+    return !!(t && t.closest && t.closest('.sticky-note, .translate-bubble, #empty-state'));
   }
 
   function isPalm(e) {

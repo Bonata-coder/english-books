@@ -65,7 +65,7 @@
       .forEach((item) => {
         const row = document.createElement('button');
         row.type = 'button';
-        row.className = 'w-full px-3 py-2 flex items-center justify-between hover:bg-indigo-50 text-left';
+        row.className = 'toc-row w-full px-3 py-2 flex items-center justify-between text-left';
         row.style.paddingLeft = `${12 + item.depth * 14}px`;
 
         const label = document.createElement('span');
@@ -73,7 +73,7 @@
         label.textContent = item.label;
 
         const page = document.createElement('span');
-        page.className = 'font-semibold text-indigo-700 shrink-0';
+        page.className = 'toc-page font-semibold shrink-0';
         page.textContent = `стор. ${item.page}`;
 
         row.append(label, page);

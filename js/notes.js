@@ -7,15 +7,16 @@
     layer = document.getElementById('notes-layer');
   }
 
-  function add(pt) {
+  function add(pt, text = '', opts = {}) {
     state.pageData.notes.push({
       id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       x: Math.min(0.75, pt.x),
       y: Math.min(0.85, pt.y),
-      text: ''
+      text
     });
     render();
     App.saveAnnotations();
+    if (opts.focus === false) return;
     const areas = layer.querySelectorAll('textarea');
     if (areas.length) areas[areas.length - 1].focus();
   }
@@ -31,7 +32,7 @@
       box.addEventListener('pointerdown', (e) => e.stopPropagation());
 
       const header = document.createElement('div');
-      header.className = 'flex justify-between items-center mb-1 text-[11px] text-amber-800 font-semibold';
+      header.className = 'flex justify-between items-center mb-1 text-[11px] note-title font-semibold';
       const title = document.createElement('span');
       title.textContent = 'Нотатка';
 
@@ -48,7 +49,7 @@
       header.append(title, delBtn);
 
       const ta = document.createElement('textarea');
-      ta.className = 'w-full bg-transparent resize-none focus:outline-none text-slate-900 text-xs';
+      ta.className = 'w-full bg-transparent resize-none focus:outline-none note-text text-xs';
       ta.rows = 3;
       ta.placeholder = 'Введіть текст...';
       ta.value = n.text || '';

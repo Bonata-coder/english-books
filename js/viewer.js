@@ -51,7 +51,7 @@
     els.empty.classList.add('hidden');
     els.stage.classList.remove('hidden');
 
-    const pdfPageNum = App.clamp(App.currentPage() + App.currentOffset(), 1, doc.numPages);
+    const pdfPageNum = App.currentPdfPageNum();
     const page = await doc.getPage(pdfPageNum);
     if (seq !== renderSeq) return;
 

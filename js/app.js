@@ -19,6 +19,7 @@
     };
     state.pageDataKey = key;
     state.history = [];
+    App.translate.close();
     App.notes.render();
     return true;
   };
@@ -62,8 +63,8 @@
     document.querySelectorAll('.tool-btn').forEach((btn) => {
       const isActive = btn.dataset.tool === tool;
       btn.className = isActive
-        ? 'tool-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium'
-        : 'tool-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium';
+        ? 'tool-btn px-2.5 py-1.5 rounded-lg btn-active text-xs font-semibold'
+        : 'tool-btn px-2.5 py-1.5 rounded-lg btn-soft text-xs font-semibold';
     });
     // «Навігація»: полотно не перехоплює дотики, будь-що (і Pencil теж) гортає сторінку
     $('ink-canvas').style.pointerEvents = tool === 'pan' ? 'none' : 'auto';
@@ -71,10 +72,21 @@
 
   function updatePencilButton() {
     const btn = $('btn-pencil-only');
-    btn.textContent = state.pencilOnly ? 'Лише Pencil' : 'Будь-який дотик';
+    btn.textContent = state.pencilOnly ? 'Лише Pencil' : 'Pencil + Палець';
     btn.className = state.pencilOnly
-      ? 'px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium shrink-0'
-      : 'px-2.5 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-medium shrink-0';
+      ? 'px-2.5 py-1.5 rounded-lg btn-pencil-on text-xs font-semibold shrink-0'
+      : 'px-2.5 py-1.5 rounded-lg btn-pencil-off text-xs font-semibold shrink-0';
+  }
+
+  function updateTranslateButton() {
+    const btn = $('btn-translate');
+    btn.textContent = state.translateOn ? 'Переклад ✓' : 'Переклад';
+    btn.title = state.translateOn
+      ? 'Переклад увімкнено: виділіть слово маркером'
+      : 'Переклад вимкнено';
+    btn.className = state.translateOn
+      ? 'px-2.5 py-1.5 rounded-lg btn-lilac-grad text-xs font-semibold shrink-0'
+      : 'px-2.5 py-1.5 rounded-lg btn-soft text-xs font-semibold shrink-0';
   }
 
   // ---------- PDF-файли ----------
@@ -190,6 +202,13 @@
       App.saveSettings();
     });
 
+    $('btn-translate').addEventListener('click', () => {
+      state.translateOn = !state.translateOn;
+      if (!state.translateOn) App.translate.close();
+      updateTranslateButton();
+      App.saveSettings();
+    });
+
     $('btn-undo').addEventListener('click', () => {
       if (App.ink.undo()) App.saveAnnotations();
     });
@@ -258,6 +277,7 @@
     $('offset-input').value = String(App.currentOffset());
     $('color-picker').value = state.penColor;
     updatePencilButton();
+    updateTranslateButton();
     App.selectTool('pen');
 
     const status = $('storage-status');
