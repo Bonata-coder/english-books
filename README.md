@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/35747620/README.md)
 # English Study Workspace
 
 Читалка PDF-підручників для iPad і Apple Pencil: перо, маркер, гумка, нотатки, зміст.
