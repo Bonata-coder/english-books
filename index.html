@@ -7,97 +7,100 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
-<body class="flex flex-col text-slate-800">
+<body class="flex flex-col">
 
-  <!-- Верхня панель меню у стилі першої версії -->
+  <!-- Фіксована верхня панель меню -->
   <header id="top-toolbar">
-    <div class="flex items-center gap-2 shrink-0">
-      <button id="btn-toc" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-sm font-medium shrink-0">
-        Зміст
-      </button>
+    <button id="btn-toc" type="button" class="px-2.5 py-1.5 rounded-lg btn-soft text-xs font-semibold shrink-0">
+      ☰ Зміст
+    </button>
 
-      <select id="book-select" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-medium max-w-[225px] truncate shrink-0">
-        <option value="vocab">English Vocabulary in Use (265 стор.)</option>
-        <option value="oxford">Oxford Exam Trainer B1 (207 стор.)</option>
-      </select>
+    <select id="book-select" class="px-2 py-1.5 rounded-lg ui-input text-xs font-semibold shrink-0 max-w-[195px]">
+      <option value="vocab">English Vocabulary in Use (265)</option>
+      <option value="oxford">Oxford Exam Trainer B1 (207)</option>
+    </select>
 
-      <button id="btn-library" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-sm font-medium shrink-0">
-        PDF файли
-      </button>
-    </div>
+    <button id="btn-library" type="button" class="px-2.5 py-1.5 rounded-lg btn-lilac text-xs font-semibold shrink-0">
+      PDF / Бекап
+    </button>
+
+    <div class="h-5 w-px ui-sep shrink-0"></div>
 
     <!-- Навігація по сторінках -->
-    <div class="flex items-center gap-1.5 shrink-0">
-      <button id="btn-prev" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-sm">◀</button>
-      <label class="text-xs text-slate-500 hidden md:inline">Стор.</label>
-      <input id="page-input" type="number" min="1" value="1" class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-center text-sm font-semibold" />
-      <span id="page-total" class="text-xs text-slate-500">/ 265</span>
-      <button id="btn-next" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-sm">▶</button>
+    <div class="flex items-center gap-1 shrink-0">
+      <button id="btn-prev" type="button" class="px-2.5 py-1.5 rounded-lg btn-outline text-xs font-bold">◀</button>
+      <input id="page-input" type="number" min="1" value="1" class="w-14 px-1.5 py-1 rounded-lg ui-input text-center text-xs font-bold" />
+      <span id="page-total" class="text-xs ui-muted font-medium">/ 265</span>
+      <button id="btn-next" type="button" class="px-2.5 py-1.5 rounded-lg btn-outline text-xs font-bold">▶</button>
     </div>
 
+    <div class="h-5 w-px ui-sep shrink-0"></div>
+
     <!-- Інструменти -->
-    <div class="flex items-center gap-1.5 shrink-0">
-      <button data-tool="pen" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium">Перо</button>
-      <button data-tool="highlighter" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium">Маркер</button>
-      <button data-tool="eraser" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium">Гумка</button>
-      <button data-tool="note" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium">Нотатка</button>
-      <button data-tool="pan" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium">Навігація</button>
+    <div class="flex items-center gap-1 shrink-0">
+      <button data-tool="pen" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg btn-active text-xs font-semibold">Перо</button>
+      <button data-tool="highlighter" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg btn-soft text-xs font-semibold">Маркер</button>
+      <button data-tool="eraser" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg btn-soft text-xs font-semibold">Гумка</button>
+      <button data-tool="note" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg btn-soft text-xs font-semibold">+ Нотатка</button>
+      <button data-tool="pan" type="button" class="tool-btn px-2.5 py-1.5 rounded-lg btn-soft text-xs font-semibold">Рука</button>
+    </div>
 
-      <input id="color-picker" type="color" value="#1d4ed8" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent shrink-0" title="Колір" />
+    <button id="btn-translate" type="button" class="px-2.5 py-1.5 rounded-lg btn-lilac-grad text-xs font-semibold shrink-0">Переклад ✓</button>
 
-      <button id="btn-pencil-only" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium shrink-0" title="Лише Apple Pencil малює, пальці масштабують і гортають">
-        Лише Pencil
-      </button>
+    <input id="color-picker" type="color" value="#1d4ed8" class="w-7 h-7 rounded cursor-pointer ui-input bg-transparent shrink-0" title="Колір" />
 
-      <button id="btn-undo" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs shrink-0" title="Скасувати">↶</button>
+    <button id="btn-pencil-only" type="button" class="px-2.5 py-1.5 rounded-lg btn-pencil-on text-xs font-semibold shrink-0">
+      Лише Pencil
+    </button>
 
-      <!-- Масштаб і підгонка по екрану -->
-      <button id="btn-fit" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium shrink-0" title="Вмістити сторінку по ширині екрана">
-        По екрану
-      </button>
-      <button id="btn-zoom-out" type="button" class="px-2 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs shrink-0">−</button>
-      <span id="zoom-label" class="text-xs w-11 text-center shrink-0">100%</span>
-      <button id="btn-zoom-in" type="button" class="px-2 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs shrink-0">+</button>
+    <button id="btn-undo" type="button" class="px-2.5 py-1.5 rounded-lg btn-outline text-xs font-bold shrink-0" title="Скасувати">↶</button>
+
+    <!-- Масштаб -->
+    <div class="flex items-center gap-1 shrink-0">
+      <button id="btn-zoom-out" type="button" class="px-2 py-1.5 rounded-lg btn-outline text-xs font-bold">−</button>
+      <span id="zoom-label" class="text-xs w-10 text-center font-medium">115%</span>
+      <button id="btn-zoom-in" type="button" class="px-2 py-1.5 rounded-lg btn-outline text-xs font-bold">+</button>
+      <button id="btn-fit" type="button" class="px-2.5 py-1.5 rounded-lg btn-soft text-xs font-semibold" title="Вмістити сторінку в екран">По екрану</button>
     </div>
   </header>
 
   <!-- Основна робоча область -->
   <div class="flex flex-1 min-h-0 relative overflow-hidden">
-    <!-- Бокова панель змісту -->
-    <aside id="toc-drawer" class="w-80 bg-white border-r border-slate-200 flex flex-col shrink-0 z-30 hidden">
-      <div class="p-3 border-b border-slate-200 space-y-2">
+    <!-- Боковий зміст -->
+    <aside id="toc-drawer" class="w-72 sm:w-80 toc-panel flex flex-col shrink-0 z-30 hidden">
+      <div class="p-3 toc-head space-y-2">
         <div class="flex items-center justify-between">
-          <h2 class="font-semibold text-sm">Зміст підручника</h2>
-          <button id="btn-close-toc" type="button" class="text-slate-400 hover:text-slate-700 text-sm px-1.5">✕</button>
+          <h2 class="font-bold text-sm toc-title">Зміст підручника</h2>
+          <button id="btn-close-toc" type="button" class="ui-close text-sm px-2 py-0.5">✕</button>
         </div>
-        <input id="toc-search" type="text" placeholder="Пошук юніта (напр. 75) або сторінки..." class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300" />
-        <div class="flex items-center justify-between text-xs text-slate-600">
+        <input id="toc-search" type="text" placeholder="Пошук юніта (напр. 75) або сторінки..." class="w-full px-2.5 py-1.5 text-xs rounded-lg ui-input" />
+        <div class="flex items-center justify-between text-xs ui-muted">
           <span>Зсув сторінок PDF:</span>
-          <input id="offset-input" type="number" value="0" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 text-center font-medium" />
+          <input id="offset-input" type="number" value="0" class="w-16 px-1.5 py-0.5 rounded ui-input text-center font-semibold" />
         </div>
       </div>
-      <p id="toc-note" class="hidden px-3 py-2 text-[11px] text-amber-700 bg-amber-50 border-b border-amber-100"></p>
-      <div id="toc-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+      <p id="toc-note" class="hidden px-3 py-2 text-[11px] toc-note"></p>
+      <div id="toc-list" class="flex-1 overflow-y-auto toc-list text-xs"></div>
     </aside>
 
-    <!-- Полотно перегляду книги -->
+    <!-- Полотно книги -->
     <main id="viewer-scroll">
-      <div id="empty-state" class="max-w-lg w-full bg-white rounded-2xl border border-slate-200 p-6 mt-8 mx-auto text-center shadow-sm">
+      <div id="empty-state" class="max-w-lg w-full empty-card rounded-2xl p-6 mt-6 mx-auto text-center shadow-sm">
         <h1 class="text-lg font-bold mb-2">Оберіть PDF-підручник</h1>
-        <p class="text-sm text-slate-600 mb-4">
-          Оберіть локальний PDF-файл обраного підручника. Файл та ваші нотатки зберігаються у локальній пам'яті браузера цього пристрою.
+        <p class="text-sm ui-muted mb-4">
+          Завантажте локальний PDF-файл один раз — він збережеться у пам'яті браузера на цьому iPad разом із вашими записами.
         </p>
         <div class="flex flex-col sm:flex-row gap-3 justify-center">
-          <label class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium cursor-pointer">
+          <label class="px-4 py-2.5 rounded-xl btn-rose-grad text-sm font-medium cursor-pointer">
             Завантажити Vocabulary PDF
             <input id="upload-vocab" type="file" accept="application/pdf" class="hidden" />
           </label>
-          <label class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium cursor-pointer">
+          <label class="px-4 py-2.5 rounded-xl btn-lilac-grad text-sm font-medium cursor-pointer">
             Завантажити Oxford B1 PDF
             <input id="upload-oxford" type="file" accept="application/pdf" class="hidden" />
           </label>
         </div>
-        <p id="storage-status" class="text-xs text-slate-500 mt-4"></p>
+        <p id="storage-status" class="text-xs ui-muted mt-4"></p>
       </div>
 
       <div id="page-stage" class="page-stage hidden">
@@ -109,38 +112,38 @@
     </main>
   </div>
 
-  <!-- Модальне вікно PDF та бекапу -->
-  <div id="library-modal" class="fixed inset-0 bg-slate-900/40 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+  <!-- Модальне вікно файлів і бекапу -->
+  <div id="library-modal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50 p-4">
+    <div class="modal-card rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base">Керування PDF та резервною копією</h3>
-        <button id="btn-close-modal" type="button" class="text-slate-400 hover:text-slate-700">✕</button>
+        <h3 class="font-bold text-base">PDF-підручники та резервна копія</h3>
+        <button id="btn-close-modal" type="button" class="ui-close px-2">✕</button>
       </div>
       <div class="space-y-2 text-sm">
-        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="flex items-center justify-between p-2.5 rounded-xl modal-row">
           <div>
-            <div class="font-medium">English Vocabulary in Use</div>
-            <div id="status-vocab" class="text-xs text-slate-500">Не завантажено</div>
+            <div class="font-semibold">English Vocabulary in Use</div>
+            <div id="status-vocab" class="text-xs ui-muted">Не завантажено</div>
           </div>
-          <label class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-medium cursor-pointer">
+          <label class="px-3 py-1.5 rounded-lg btn-rose-grad text-xs font-medium cursor-pointer">
             Обрати PDF
             <input type="file" accept="application/pdf" class="hidden modal-upload" data-book="vocab" />
           </label>
         </div>
-        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="flex items-center justify-between p-2.5 rounded-xl modal-row">
           <div>
-            <div class="font-medium">Oxford Exam Trainer B1</div>
-            <div id="status-oxford" class="text-xs text-slate-500">Не завантажено</div>
+            <div class="font-semibold">Oxford Exam Trainer B1</div>
+            <div id="status-oxford" class="text-xs ui-muted">Не завантажено</div>
           </div>
-          <label class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-medium cursor-pointer">
+          <label class="px-3 py-1.5 rounded-lg btn-lilac-grad text-xs font-medium cursor-pointer">
             Обрати PDF
             <input type="file" accept="application/pdf" class="hidden modal-upload" data-book="oxford" />
           </label>
         </div>
       </div>
-      <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200">
-        <button id="btn-export-json" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-medium">Експорт нотаток (JSON)</button>
-        <label class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium cursor-pointer">
+      <div class="flex flex-wrap gap-2 pt-2 modal-foot">
+        <button id="btn-export-json" type="button" class="px-3 py-1.5 rounded-lg btn-active text-xs font-medium">Експорт нотаток (JSON)</button>
+        <label class="px-3 py-1.5 rounded-lg btn-soft text-xs font-medium cursor-pointer">
           Імпорт нотаток
           <input id="import-json" type="file" accept="application/json" class="hidden" />
         </label>
@@ -157,6 +160,7 @@
   <script src="js/viewer.js"></script>
   <script src="js/gestures.js"></script>
   <script src="js/toc.js"></script>
+  <script src="js/translate.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

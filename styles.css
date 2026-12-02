@@ -1,0 +1,310 @@
+/* ---------- Пудрова палітра ---------- */
+:root {
+  --bg: #f7ecea;            /* тло за сторінкою */
+  --surface: #fffaf9;       /* панелі, картки */
+  --soft: #f4e3e0;          /* звичайні кнопки */
+  --soft-hover: #ecd3cf;
+  --line: #e6cfcb;          /* рамки й роздільники */
+  --text: #5c4347;          /* основний текст */
+  --muted: #9a7d81;         /* підписи */
+  --rose: #b07880;          /* активний інструмент */
+  --rose-deep: #9c6670;
+  --lilac-bg: #eee4f2;
+  --lilac-text: #7a5e8c;
+  --lilac: #9a86b4;
+  --sage: #7d9a86;          /* «Лише Pencil» */
+  --peach: #c99282;         /* «Pencil + Палець» */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: var(--bg);
+  color: var(--text);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Верхня панель ---------- */
+#top-toolbar {
+  position: relative;
+  z-index: 50;
+  min-height: 54px;
+  background: linear-gradient(180deg, #fffbfa 0%, #fbf0ee 100%);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 2px 10px rgba(156, 102, 112, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  flex-shrink: 0;
+}
+
+#top-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- Область перегляду ----------
+   touch-action: none — браузер сам НЕ прокручує і НЕ масштабує сторінку.
+   Прокрутку й масштаб пальцями робить js/gestures.js, тому стилус і долоня
+   більше не зсувають сторінку під час письма. */
+#viewer-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: auto;
+  touch-action: none;
+  overscroll-behavior: contain;
+  padding: 16px;
+  display: flex;
+  align-items: flex-start;
+}
+
+/* margin: auto замість justify-content: center — інакше при збільшенні
+   ліва частина сторінки обрізається і до неї не можна доскролити. */
+.page-stage {
+  position: relative;
+  margin: 0 auto;
+  flex-shrink: 0;
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgba(120, 72, 82, 0.16);
+  transform-origin: 0 0;
+}
+
+.page-stage canvas {
+  display: block;
+}
+
+.ink-canvas,
+.live-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.live-canvas {
+  pointer-events: none;
+}
+
+/* ---------- Нотатки ---------- */
+.sticky-note {
+  position: absolute;
+  min-width: 170px;
+  max-width: 240px;
+  background: linear-gradient(160deg, #fdf0e6 0%, #fbe2dc 100%);
+  border: 1px solid #e8bfb4;
+  color: var(--text);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(120, 72, 82, 0.18);
+  z-index: 25;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.sticky-note textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.note-title { color: var(--rose-deep); }
+.note-text { color: var(--text); }
+.note-text::placeholder { color: #c4a3a6; }
+
+/* ---------- Кнопки й поля ---------- */
+.btn-soft {
+  background: var(--soft);
+  color: var(--text);
+  transition: background-color 0.15s;
+}
+.btn-soft:hover { background: var(--soft-hover); }
+
+.btn-active {
+  background: linear-gradient(135deg, var(--rose) 0%, var(--rose-deep) 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(156, 102, 112, 0.3);
+}
+
+.btn-outline {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
+  transition: background-color 0.15s;
+}
+.btn-outline:hover { background: var(--soft); }
+
+.btn-lilac {
+  background: var(--lilac-bg);
+  color: var(--lilac-text);
+  transition: background-color 0.15s;
+}
+.btn-lilac:hover { background: #e4d6ec; }
+
+.btn-pencil-on {
+  background: linear-gradient(135deg, #8eab96 0%, var(--sage) 100%);
+  color: #ffffff;
+}
+.btn-pencil-off {
+  background: linear-gradient(135deg, #d6a493 0%, var(--peach) 100%);
+  color: #ffffff;
+}
+
+.btn-rose-grad {
+  background: linear-gradient(135deg, #d29aa1 0%, var(--rose-deep) 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(156, 102, 112, 0.25);
+}
+.btn-lilac-grad {
+  background: linear-gradient(135deg, #b7a6cc 0%, #8c78a8 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(122, 94, 140, 0.25);
+}
+.btn-rose-grad:hover,
+.btn-lilac-grad:hover { filter: brightness(0.96); }
+
+.ui-input {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.ui-input:focus {
+  outline: none;
+  border-color: var(--rose);
+  box-shadow: 0 0 0 3px rgba(176, 120, 128, 0.18);
+}
+.ui-input::placeholder { color: #c4a3a6; }
+
+.ui-sep { background: var(--line); }
+.ui-muted { color: var(--muted); }
+.ui-close { color: var(--muted); }
+.ui-close:hover { color: var(--rose-deep); }
+
+/* ---------- Панель «Зміст» ---------- */
+.toc-panel {
+  background: linear-gradient(180deg, #fdf4f2 0%, #f9e8ec 45%, #f0e6f4 100%);
+  border-right: 1px solid var(--line);
+  box-shadow: 4px 0 18px rgba(156, 102, 112, 0.1);
+}
+.toc-head {
+  background: linear-gradient(135deg, #f8dfe0 0%, #f3e3ee 55%, #ebe2f4 100%);
+  border-bottom: 1px solid var(--line);
+}
+.toc-title {
+  background: linear-gradient(90deg, var(--rose-deep), var(--lilac-text));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.toc-note {
+  background: linear-gradient(90deg, #fcebe3, #fbe6ea);
+  color: #a0685a;
+  border-bottom: 1px solid #f1d3c8;
+}
+.toc-list > * + * { border-top: 1px solid rgba(230, 207, 203, 0.6); }
+.toc-row {
+  color: var(--text);
+  transition: background 0.15s;
+}
+.toc-row:hover,
+.toc-row:active {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.2));
+}
+.toc-page { color: var(--rose-deep); }
+
+/* ---------- Стартова картка та вікно PDF ---------- */
+.empty-card {
+  background: linear-gradient(180deg, #fffaf9 0%, #fbf0ee 100%);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 24px rgba(156, 102, 112, 0.1);
+}
+.modal-backdrop { background: rgba(92, 67, 71, 0.35); }
+.modal-card {
+  background: linear-gradient(180deg, #fffaf9 0%, #fbf1f0 100%);
+  color: var(--text);
+}
+.modal-row {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--line);
+}
+.modal-foot { border-top: 1px solid var(--line); }
+
+/* ---------- Бульбашка перекладу ---------- */
+.translate-bubble {
+  position: absolute;
+  z-index: 30;
+  width: 260px;
+  max-width: 70%;
+  padding: 10px 12px 12px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #fffaf9 0%, #f6e8f1 100%);
+  border: 1px solid #e4cfe0;
+  box-shadow: 0 10px 28px rgba(122, 94, 140, 0.22);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.tb-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.tb-word {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--rose-deep);
+  word-break: break-word;
+}
+.tb-close {
+  font-weight: 700;
+  padding: 0 4px;
+}
+.tb-phonetic {
+  font-size: 12px;
+  color: var(--lilac-text);
+  margin-bottom: 4px;
+}
+.tb-translation {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 2px 0;
+}
+.tb-muted {
+  font-size: 12px;
+  color: var(--muted);
+}
+.tb-definition {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+  font-size: 12px;
+  font-style: italic;
+  color: var(--muted);
+}
+.tb-save {
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
