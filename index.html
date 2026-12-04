@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>English Study Workspace — iPad & Apple Pencil</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="css/styles.css?v=7" />
+  <link rel="stylesheet" href="css/styles.css?v=8" />
 </head>
 <body class="flex flex-col">
 
@@ -89,6 +89,11 @@
           <button id="btn-close-toc" type="button" class="ui-close px-2 py-0.5">✕</button>
         </div>
         <button id="toc-add" type="button" class="toc-add btn-rose-grad">＋ Додати розділ: стор. <span id="toc-add-page">1</span></button>
+        <div class="toc-auto">
+          <button id="toc-auto" type="button" class="btn-lilac" title="Знайти зміст у PDF автоматично">✨ Автоматично</button>
+          <button id="toc-ocr" type="button" class="btn-lilac" title="Розпізнати надрукований зміст на відкритій сторінці">📷 Зміст з цієї сторінки</button>
+        </div>
+        <p id="toc-status" class="toc-status hidden"></p>
         <input id="toc-search" type="text" placeholder="Пошук розділу або сторінки…" class="w-full px-2.5 py-2 rounded-lg ui-input toc-search" />
       </div>
       <p id="toc-note" class="hidden px-3 py-2 toc-note"></p>
@@ -96,8 +101,9 @@
       <details class="toc-offset">
         <summary>Номери сторінок не збігаються з книгою?</summary>
         <p>Якщо на сторінці надруковано «7», а вгорі показано іншу цифру, вкажіть різницю. Наприклад, у PDF є 4 сторінки обкладинки перед сторінкою 1 — впишіть 4.</p>
+        <button id="toc-calibrate" type="button" class="toc-calibrate btn-outline">📍 Номер, надрукований на цій сторінці…</button>
         <label class="flex items-center justify-between gap-2">
-          <span>Зсув сторінок:</span>
+          <span>Або вкажіть зсув:</span>
           <input id="offset-input" type="number" value="0" class="w-20 px-1.5 py-1 rounded ui-input text-center font-semibold" />
         </label>
       </details>
@@ -197,16 +203,17 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="js/config.js?v=7"></script>
-  <script src="js/state.js?v=7"></script>
-  <script src="js/storage.js?v=7"></script>
-  <script src="js/ink.js?v=7"></script>
-  <script src="js/notes.js?v=7"></script>
-  <script src="js/viewer.js?v=7"></script>
-  <script src="js/gestures.js?v=7"></script>
-  <script src="js/toc.js?v=7"></script>
-  <script src="js/translate.js?v=7"></script>
-  <script src="js/dictionary.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
+  <script src="js/config.js?v=8"></script>
+  <script src="js/state.js?v=8"></script>
+  <script src="js/storage.js?v=8"></script>
+  <script src="js/ink.js?v=8"></script>
+  <script src="js/notes.js?v=8"></script>
+  <script src="js/viewer.js?v=8"></script>
+  <script src="js/gestures.js?v=8"></script>
+  <script src="js/toc.js?v=8"></script>
+  <script src="js/translate.js?v=8"></script>
+  <script src="js/autotoc.js?v=8"></script>
+  <script src="js/dictionary.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>

@@ -61,6 +61,9 @@
     return b ? b.title : 'Видалена книга';
   };
 
+  // Перша сторінка: сторінки PDF перед «1» (обкладинка, зміст) мають номери 0, −1…
+  App.minPage = () => Math.min(1, 1 - App.currentOffset());
+
   // Остання сторінка книги: беремо з реального PDF, якщо він завантажений
   App.maxPage = function () {
     const doc = App.currentDoc();

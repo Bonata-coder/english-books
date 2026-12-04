@@ -40,7 +40,8 @@
 
   App.goToPage = async function (n) {
     if (!state.currentBook) return;
-    const page = App.clamp(parseInt(n, 10) || 1, 1, App.maxPage());
+    const v = parseInt(n, 10);
+    const page = App.clamp(Number.isFinite(v) ? v : 1, App.minPage(), App.maxPage());
     state.pages[state.currentBook] = page;
     App.saveSettings();
     $('page-input').value = String(page);
@@ -48,6 +49,48 @@
     if (App.toc.isOpen()) App.toc.render();
     await App.viewer.render(state.fitMode ? { fit: true } : {});
     $('viewer-scroll').scrollTop = 0;
+  };
+
+  // ---------- Зсув сторінок ----------
+  // Записи прив'язані до номера сторінки книги. Коли зсув змінюється, перенумеровуємо їх,
+  // щоб кожен запис лишився на тій самій сторінці PDF.
+  App.setOffset = async function (newOffset) {
+    const id = state.currentBook;
+    if (!id) return;
+    const old = App.currentOffset();
+    const delta = newOffset - old;
+    if (!delta) return;
+    await App.saveAnnotations();
+    App.notes.close();
+    try {
+      const all = await App.storage.getAll('annotations');
+      const moved = Object.entries(all)
+        .map(([k, v]) => ({ k, v, m: String(k).match(/^(.+):p:(-?\d+)$/) }))
+        .filter((e) => e.m && e.m[1] === id);
+      for (const e of moved) await App.storage.del('annotations', e.k);
+      for (const e of moved) await App.storage.put('annotations', `${id}:p:${Number(e.m[2]) - delta}`, e.v);
+
+      const words = await App.dictionary.getWords();
+      for (const w of words) {
+        if (w.book === id && Number.isFinite(w.page)) await App.storage.put('dictionary', w.id, { ...w, page: w.page - delta });
+      }
+    } catch (err) {
+      console.error('Не вдалося перенумерувати записи', err);
+    }
+    const book = App.getBook(id);
+    if (book && Array.isArray(book.toc)) {
+      book.toc = book.toc.map((t) => ({ ...t, page: t.page - delta }));
+      await saveBookMeta(book);
+    }
+    state.offsets[id] = newOffset;
+    state.pages[id] = App.currentPage() - delta; // та сама сторінка PDF
+    App.saveSettings();
+    $('offset-input').value = String(newOffset);
+    $('page-input').value = String(App.currentPage());
+    await App.loadAnnotations();
+    App.toc.render();
+    await App.viewer.render(state.fitMode ? { fit: true } : {});
+    if (App.dictionary.isOpen()) App.dictionary.render();
   };
 
   // ---------- Книги ----------
@@ -142,7 +185,7 @@
     if (state.currentBook !== (App.getBook(id) ? id : null)) return; // встигли перемкнути ще раз
     if (state.currentBook) {
       await App.toc.loadOutline(state.currentBook);
-      state.pages[state.currentBook] = App.clamp(App.currentPage(), 1, App.maxPage());
+      state.pages[state.currentBook] = App.clamp(App.currentPage(), App.minPage(), App.maxPage());
     }
     App.toc.render();
     await App.loadAnnotations();
@@ -490,7 +533,7 @@
 
       let count = 0;
       for (const [k, v] of Object.entries(data)) {
-        const m = k.match(/^(.+):p:\d+$/);
+        const m = k.match(/^(.+):p:-?\d+$/);
         if (!m || !v || typeof v !== 'object') continue;
         // Старі бекапи без списку книг: відновлюємо початкові книги, якщо їх видалили
         if (!App.getBook(m[1])) {
@@ -582,10 +625,7 @@
 
     $('offset-input').addEventListener('change', (e) => {
       if (!state.currentBook) return;
-      state.offsets[state.currentBook] = parseInt(e.target.value, 10) || 0;
-      App.saveSettings();
-      App.toc.render();
-      App.goToPage(App.currentPage());
+      App.setOffset(parseInt(e.target.value, 10) || 0);
     });
 
     $('btn-help').addEventListener('click', () => {

@@ -38,7 +38,7 @@
     if (state.pageDataKey) all[state.pageDataKey] = state.pageData;
     const out = [];
     for (const [key, value] of Object.entries(all)) {
-      const m = key.match(/^(.+):p:(\d+)$/);
+      const m = key.match(/^(.+):p:(-?\d+)$/);
       if (!m || !value || !Array.isArray(value.notes)) continue;
       for (const n of value.notes) {
         if ((n.text || '').trim()) out.push({ id: n.id, book: m[1], page: Number(m[2]), y: n.y || 0, text: n.text.trim() });

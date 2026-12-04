@@ -552,6 +552,35 @@ body {
   font-weight: 700;
 }
 .toc-add:disabled { opacity: 0.5; }
+.toc-auto { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.toc-auto button {
+  min-height: 38px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.toc-auto button:disabled,
+.toc-calibrate:disabled { opacity: 0.5; }
+.toc-status {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid #e4d6ec;
+  color: var(--lilac-text);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.toc-calibrate {
+  width: 100%;
+  min-height: 36px;
+  margin-bottom: 8px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+}
 .toc-list { font-size: 14px; }
 .toc-section {
   padding: 10px 12px 4px;

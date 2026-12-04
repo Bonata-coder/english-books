@@ -3,8 +3,14 @@
   const state = App.state;
   let drawer, list, search, note;
 
+  let statusEl;
+
   function init() {
     document.getElementById('toc-add').addEventListener('click', addCurrent);
+    document.getElementById('toc-auto').addEventListener('click', () => App.autoToc.auto());
+    document.getElementById('toc-ocr').addEventListener('click', () => App.autoToc.fromCurrentPage());
+    document.getElementById('toc-calibrate').addEventListener('click', calibrate);
+    statusEl = document.getElementById('toc-status');
     drawer = document.getElementById('toc-drawer');
     list = document.getElementById('toc-list');
     search = document.getElementById('toc-search');
@@ -85,6 +91,27 @@
   function deleteItem(item) {
     if (!confirm(`Прибрати розділ «${item.label}» зі змісту?`)) return;
     saveCustom(customItems().filter((i) => i.id !== item.id));
+  }
+
+  function setStatus(text) {
+    statusEl.textContent = text || '';
+    statusEl.classList.toggle('hidden', !text);
+  }
+
+  function setBusy(on) {
+    for (const id of ['toc-auto', 'toc-ocr', 'toc-add', 'toc-calibrate']) document.getElementById(id).disabled = on;
+  }
+
+  // «На цій сторінці надруковано 25» → зсув = сторінка PDF − 25
+  async function calibrate() {
+    if (!App.currentDoc()) return;
+    const pdfPage = App.currentPdfPageNum();
+    const ans = prompt(`Який номер сторінки надруковано на сторінці, яку ви зараз бачите?\n(у PDF це ${pdfPage}-та сторінка)`, '');
+    if (ans == null) return;
+    const printed = parseInt(ans, 10);
+    if (!Number.isFinite(printed)) return;
+    await App.setOffset(pdfPage - printed);
+    setStatus(`Готово: тепер ця сторінка має номер ${printed}, як у книзі.`);
   }
 
   function sectionTitle(text) {
@@ -174,8 +201,9 @@
         empty.textContent = 'Нічого не знайдено.';
       } else {
         empty.innerHTML = '<b>У цьому PDF немає вбудованого змісту</b> (так буває зі сканованими книгами).<br><br>'
-          + 'Складіть свій: відкрийте сторінку, де починається розділ, і натисніть <b>«＋ Додати розділ»</b> вгорі. '
-          + 'Розділ з\'явиться тут, і до нього можна буде перейти одним дотиком.';
+          + '<b>✨ Автоматично</b> — застосунок сам знайде зміст, якщо в PDF є текст.<br>'
+          + '<b>📷 Зміст з цієї сторінки</b> — для сканів: відкрийте сторінку, де в книзі надруковано зміст, і натисніть цю кнопку.<br>'
+          + '<b>＋ Додати розділ</b> — додати поточну сторінку вручну.';
       }
       list.appendChild(empty);
     }
@@ -194,5 +222,5 @@
     drawer.classList.add('hidden');
   }
 
-  App.toc = { init, loadOutline, render, toggle, close, isOpen };
+  App.toc = { init, loadOutline, render, toggle, close, isOpen, setStatus, setBusy, customItems, setCustom: saveCustom };
 })(window.App);

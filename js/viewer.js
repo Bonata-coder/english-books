@@ -39,6 +39,7 @@
     const maxP = App.maxPage();
     els.pageTotal.textContent = `/ ${maxP}`;
     els.pageInput.max = String(maxP);
+    els.pageInput.min = String(App.minPage());
     els.pageInput.value = String(App.currentPage());
 
     const doc = App.currentDoc();
