@@ -13,17 +13,18 @@
   const saved = loadSettings();
 
   const state = {
-    currentBook: App.BOOKS[saved.currentBook] ? saved.currentBook : 'vocab',
-    pages: Object.assign({ vocab: 1, oxford: 1 }, saved.pages),
-    offsets: Object.assign({ vocab: 0, oxford: 0 }, saved.offsets),
+    books: [],                       // [{id, title, hasPdf, numPages, addedAt}] — заповнює app.js зі сховища
+    currentBook: saved.currentBook || 'vocab',
+    pages: Object.assign({}, saved.pages),
+    offsets: Object.assign({}, saved.offsets),
     penColor: saved.penColor || '#1d4ed8',
     pencilOnly: saved.pencilOnly !== false,
     translateOn: saved.translateOn !== false,
     tool: 'pen',
     scale: 1,
     fitMode: true,
-    pdfDocs: { vocab: null, oxford: null },
-    outlines: { vocab: null, oxford: null },
+    pdfDocs: {},
+    outlines: {},
     pageData: { strokes: [], notes: [] },
     pageDataKey: null,
     history: []
@@ -52,12 +53,21 @@
     const n = App.currentPage() + App.currentOffset();
     return doc ? App.clamp(n, 1, doc.numPages) : n;
   };
-  App.annKey = () => `${state.currentBook}:p:${App.currentPage()}`;
+  App.annKey = () => (state.currentBook ? `${state.currentBook}:p:${App.currentPage()}` : null);
+
+  App.getBook = (id) => state.books.find((b) => b.id === id) || null;
+  App.bookTitle = (id) => {
+    const b = App.getBook(id);
+    return b ? b.title : 'Видалена книга';
+  };
 
   // Остання сторінка книги: беремо з реального PDF, якщо він завантажений
   App.maxPage = function () {
     const doc = App.currentDoc();
-    if (!doc) return App.BOOKS[state.currentBook].totalPages;
+    if (!doc) {
+      const b = App.getBook(state.currentBook);
+      return Math.max(1, (b && (b.numPages || b.totalPages)) || 1);
+    }
     return Math.max(1, doc.numPages - App.currentOffset());
   };
 })(window.App);

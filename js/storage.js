@@ -1,7 +1,7 @@
 // IndexedDB: PDF-файли, анотації сторінок і словник
 (function (App) {
   const DB_NAME = 'StudyWorkspaceDB_v2';
-  const DB_VERSION = 2; // v2: додано сховище «dictionary»
+  const DB_VERSION = 3; // v2: сховище «dictionary»; v3: «books» (список книг)
   let db = null;
 
   function open() {
@@ -12,6 +12,7 @@
         if (!d.objectStoreNames.contains('pdfs')) d.createObjectStore('pdfs');
         if (!d.objectStoreNames.contains('annotations')) d.createObjectStore('annotations');
         if (!d.objectStoreNames.contains('dictionary')) d.createObjectStore('dictionary');
+        if (!d.objectStoreNames.contains('books')) d.createObjectStore('books');
       };
       req.onsuccess = () => { db = req.result; resolve(db); };
       req.onerror = () => reject(req.error);
@@ -63,6 +64,16 @@
     });
   }
 
+  // Лише ключі — щоб не читати з диска всі PDF цілком
+  function keys(storeName) {
+    return new Promise((resolve, reject) => {
+      if (!db) return resolve([]);
+      const req = db.transaction(storeName, 'readonly').objectStore(storeName).getAllKeys();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
   // Просимо браузер не видаляти дані автоматично (Safari може стерти їх через 7 днів без відвідувань)
   async function requestPersist() {
     try {
@@ -73,5 +84,5 @@
     return false;
   }
 
-  App.storage = { open, get, put, del, getAll, requestPersist, isOpen: () => !!db };
+  App.storage = { open, get, put, del, getAll, keys, requestPersist, isOpen: () => !!db };
 })(window.App);

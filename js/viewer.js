@@ -45,6 +45,7 @@
     if (!doc) {
       els.stage.classList.add('hidden');
       els.empty.classList.remove('hidden');
+      if (App.renderEmptyState) App.renderEmptyState();
       setZoomLabel(state.scale);
       return;
     }

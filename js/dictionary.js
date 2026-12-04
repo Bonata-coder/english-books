@@ -2,7 +2,6 @@
 // Слова лежать в IndexedDB (сховище «dictionary»), нотатки — разом зі сторінками («annotations»).
 (function (App) {
   const state = App.state;
-  const BOOK_SHORT = { vocab: 'Vocabulary', oxford: 'Oxford B1' };
 
   let drawer, list, search, tabWords, tabNotes;
   let mode = 'words';
@@ -39,13 +38,13 @@
     if (state.pageDataKey) all[state.pageDataKey] = state.pageData;
     const out = [];
     for (const [key, value] of Object.entries(all)) {
-      const m = key.match(/^(vocab|oxford):p:(\d+)$/);
+      const m = key.match(/^(.+):p:(\d+)$/);
       if (!m || !value || !Array.isArray(value.notes)) continue;
       for (const n of value.notes) {
-        if ((n.text || '').trim()) out.push({ book: m[1], page: Number(m[2]), text: n.text.trim() });
+        if ((n.text || '').trim()) out.push({ id: n.id, book: m[1], page: Number(m[2]), y: n.y || 0, text: n.text.trim() });
       }
     }
-    return out.sort((a, b) => (a.book === b.book ? a.page - b.page : a.book.localeCompare(b.book)));
+    return out.sort((a, b) => (a.book === b.book ? (a.page - b.page || a.y - b.y) : a.book.localeCompare(b.book)));
   }
 
   // Додати слово (якщо таке вже є — оновлюємо і піднімаємо нагору)
@@ -105,16 +104,30 @@
     return node;
   }
 
-  function pageLink(book, page) {
-    const link = el('button', 'dict-link', `${BOOK_SHORT[book] || book} · стор. ${page}`);
+  function shortTitle(book) {
+    const t = App.bookTitle(book);
+    return t.length > 26 ? `${t.slice(0, 25)}…` : t;
+  }
+
+  function pageLink(book, page, noteId) {
+    if (!App.getBook(book)) return el('span', 'dict-link dict-link-off', `${shortTitle(book)} · стор. ${page}`);
+    const link = el('button', 'dict-link', `${noteId ? '📍 ' : ''}${shortTitle(book)} · стор. ${page}`);
     link.type = 'button';
-    link.addEventListener('click', () => goTo(book, page));
+    link.addEventListener('click', (e) => { e.stopPropagation(); goTo(book, page, noteId); });
     return link;
   }
 
-  async function goTo(book, page) {
+  // Перейти на сторінку; для нотатки — ще й до її мітки на сторінці
+  async function goTo(book, page, noteId) {
+    if (!App.getBook(book)) return;
     if (book !== state.currentBook) await App.switchBook(book);
-    await App.goToPage(page);
+    const samePage = App.currentPage() === page && state.pageDataKey === App.annKey();
+    if (!samePage) await App.goToPage(page);
+    if (noteId) {
+      // На вузькому екрані панель закриваємо, щоб мітку було видно
+      if (window.innerWidth < 900) close();
+      requestAnimationFrame(() => App.notes.reveal(noteId));
+    }
   }
 
   function empty(text) {
@@ -160,12 +173,14 @@
     } else {
       const items = data.filter((n) => !q || n.text.toLowerCase().includes(q));
       if (!items.length) {
-        return empty(q ? 'Нічого не знайдено.' : 'Нотаток ще немає. Додайте їх інструментом «+ Нотатка» на сторінці.');
+        return empty(q ? 'Нічого не знайдено.' : 'Нотаток ще немає. Оберіть інструмент 📝 «Нотатка» і торкніться потрібного місця на сторінці.');
       }
       list.innerHTML = '';
       for (const n of items) {
-        const row = el('div', 'dict-item');
-        row.append(el('div', 'dict-note', n.text), pageLink(n.book, n.page));
+        const row = el('div', 'dict-item dict-item-click');
+        row.title = 'Показати нотатку на сторінці';
+        row.append(el('div', 'dict-note', n.text), pageLink(n.book, n.page, n.id));
+        row.addEventListener('click', () => goTo(n.book, n.page, n.id));
         list.appendChild(row);
       }
     }

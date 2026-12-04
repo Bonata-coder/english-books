@@ -1,12 +1,14 @@
-// Налаштування підручників і запасний (орієнтовний) зміст.
+// Початкові підручники і запасний (орієнтовний) зміст.
 // Якщо в PDF є вбудований зміст (закладки), js/toc.js використає його замість цього.
 window.App = window.App || {};
 
 (function (App) {
-  App.BOOKS = {
-    vocab: { id: 'vocab', title: 'English Vocabulary in Use', totalPages: 265 },
-    oxford: { id: 'oxford', title: 'Oxford Exam Trainer B1', totalPages: 207 }
-  };
+  // Книги, з яких застосунок починав. Їх можна видалити, а нових додати скільки завгодно —
+  // список книг зберігається в IndexedDB (сховище «books»).
+  App.DEFAULT_BOOKS = [
+    { id: 'vocab', title: 'English Vocabulary in Use', totalPages: 265, addedAt: 1 },
+    { id: 'oxford', title: 'Oxford Exam Trainer B1', totalPages: 207, addedAt: 2 }
+  ];
 
   App.ZOOM = { min: 0.45, max: 2.8, step: 0.15 };
 

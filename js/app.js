@@ -1,4 +1,4 @@
-// Головний файл: кнопки, завантаження PDF, експорт/імпорт, запуск
+// Головний файл: книги (бібліотека), меню, завантаження PDF, експорт/імпорт, запуск
 (function (App) {
   const state = App.state;
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -10,7 +10,9 @@
   App.loadAnnotations = async function () {
     const key = App.annKey();
     let saved = null;
-    try { saved = await App.storage.get('annotations', key); } catch (_) {}
+    if (key) {
+      try { saved = await App.storage.get('annotations', key); } catch (_) {}
+    }
     // Користувач уже перегорнув далі — ці дані застаріли, не підставляємо їх
     if (key !== App.annKey()) return false;
     state.pageData = {
@@ -20,6 +22,7 @@
     state.pageDataKey = key;
     state.history = [];
     App.translate.close();
+    App.notes.reset();
     App.notes.render();
     return true;
   };
@@ -36,6 +39,7 @@
   // ---------- Навігація ----------
 
   App.goToPage = async function (n) {
+    if (!state.currentBook) return;
     const page = App.clamp(parseInt(n, 10) || 1, 1, App.maxPage());
     state.pages[state.currentBook] = page;
     App.saveSettings();
@@ -45,123 +49,326 @@
     $('viewer-scroll').scrollTop = 0;
   };
 
+  // ---------- Книги ----------
+
+  function sortBooks() {
+    state.books.sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0));
+  }
+
+  function saveBookMeta(book) {
+    const { id, title, numPages, addedAt, totalPages } = book;
+    return App.storage.put('books', id, { id, title, numPages, addedAt, totalPages }).catch(() => {});
+  }
+
+  function newBookId() {
+    return `b_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  function titleFromFile(name) {
+    return (name || 'Книга').replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').trim() || 'Книга';
+  }
+
+  // Список книг зі сховища. Уперше — додаємо дві початкові книги.
+  async function loadBooks() {
+    let stored = {};
+    try { stored = await App.storage.getAll('books'); } catch (_) {}
+    const meta = stored.__meta__ || {};
+    delete stored.__meta__;
+    let books = Object.values(stored).filter((b) => b && b.id && b.title);
+
+    if (!meta.seeded) {
+      for (const d of App.DEFAULT_BOOKS) {
+        if (!books.some((b) => b.id === d.id)) {
+          books.push({ ...d });
+          await App.storage.put('books', d.id, { ...d }).catch(() => {});
+        }
+      }
+      await App.storage.put('books', '__meta__', { seeded: true }).catch(() => {});
+    }
+
+    let pdfKeys = [];
+    try { pdfKeys = await App.storage.keys('pdfs'); } catch (_) {}
+    // PDF без запису в списку (не мало б траплятися) — теж показуємо
+    for (const k of pdfKeys) {
+      if (!books.some((b) => b.id === k)) {
+        const b = { id: k, title: 'Книга без назви', addedAt: Date.now() };
+        books.push(b);
+        saveBookMeta(b);
+      }
+    }
+    books.forEach((b) => { b.hasPdf = pdfKeys.includes(b.id); });
+    state.books = books;
+    sortBooks();
+  }
+
+  // Відкриваємо лише PDF поточної книги — так не тримаємо в пам'яті iPad усі книги одразу
+  async function ensureDoc(id) {
+    for (const [key, doc] of Object.entries(state.pdfDocs)) {
+      if (key !== id && doc) {
+        try { doc.destroy(); } catch (_) {}
+        delete state.pdfDocs[key];
+      }
+    }
+    if (!id || state.pdfDocs[id]) return state.pdfDocs[id] || null;
+    const book = App.getBook(id);
+    if (!book || !book.hasPdf) return null;
+    try {
+      const buf = await App.storage.get('pdfs', id);
+      if (!buf) return null;
+      const doc = await openPdf(buf);
+      if (state.currentBook !== id) { try { doc.destroy(); } catch (_) {} return null; }
+      state.pdfDocs[id] = doc;
+      if (book.numPages !== doc.numPages) {
+        book.numPages = doc.numPages;
+        saveBookMeta(book);
+      }
+      return doc;
+    } catch (_) {
+      return null;
+    }
+  }
+
   App.switchBook = switchBook;
-  async function switchBook(book) {
-    state.currentBook = book;
+  async function switchBook(id) {
+    closeMenus();
+    App.notes.close();
+    state.currentBook = App.getBook(id) ? id : null;
     App.saveSettings();
-    $('book-select').value = book;
+    updateBookUI();
     $('offset-input').value = String(App.currentOffset());
-    await App.toc.loadOutline(book);
+    await ensureDoc(state.currentBook);
+    if (state.currentBook !== (App.getBook(id) ? id : null)) return; // встигли перемкнути ще раз
+    if (state.currentBook) {
+      await App.toc.loadOutline(state.currentBook);
+      state.pages[state.currentBook] = App.clamp(App.currentPage(), 1, App.maxPage());
+    }
     App.toc.render();
     await App.loadAnnotations();
     await App.viewer.render({ fit: true });
+    if (App.dictionary.isOpen()) App.dictionary.render();
   }
 
-  // ---------- Інструменти ----------
-
-  App.selectTool = function (tool) {
-    state.tool = tool;
-    document.querySelectorAll('.tool-btn').forEach((btn) => {
-      const isActive = btn.dataset.tool === tool;
-      btn.className = isActive
-        ? 'tool-btn px-2.5 py-1.5 rounded-lg btn-active text-xs font-semibold'
-        : 'tool-btn px-2.5 py-1.5 rounded-lg btn-soft text-xs font-semibold';
-    });
-    // «Навігація»: полотно не перехоплює дотики, будь-що (і Pencil теж) гортає сторінку
-    $('ink-canvas').style.pointerEvents = tool === 'pan' ? 'none' : 'auto';
-  };
-
-  function updatePencilButton() {
-    const btn = $('btn-pencil-only');
-    btn.textContent = state.pencilOnly ? 'Лише Pencil' : 'Pencil + Палець';
-    btn.className = state.pencilOnly
-      ? 'px-2.5 py-1.5 rounded-lg btn-pencil-on text-xs font-semibold shrink-0'
-      : 'px-2.5 py-1.5 rounded-lg btn-pencil-off text-xs font-semibold shrink-0';
+  function shortTitle(t, max) {
+    return t.length > max ? `${t.slice(0, max - 1)}…` : t;
   }
 
-  function updateTranslateButton() {
-    const btn = $('btn-translate');
-    btn.textContent = state.translateOn ? 'Переклад ✓' : 'Переклад';
-    btn.title = state.translateOn
-      ? 'Переклад увімкнено: виділіть слово маркером'
-      : 'Переклад вимкнено';
-    btn.className = state.translateOn
-      ? 'px-2.5 py-1.5 rounded-lg btn-lilac-grad text-xs font-semibold shrink-0'
-      : 'px-2.5 py-1.5 rounded-lg btn-soft text-xs font-semibold shrink-0';
+  function bookStatus(b) {
+    if (!b.hasPdf) return 'PDF не завантажено';
+    return b.numPages ? `${b.numPages} стор.` : 'Збережено';
+  }
+
+  function updateBookUI() {
+    const cur = App.getBook(state.currentBook);
+    $('book-title').textContent = cur ? shortTitle(cur.title, 22) : 'Книги';
+    $('btn-book').title = cur ? cur.title : 'Книги';
+
+    const list = $('menu-book-list');
+    list.innerHTML = '';
+    if (!state.books.length) {
+      const empty = document.createElement('div');
+      empty.className = 'dd-empty';
+      empty.textContent = 'Поки що немає жодної книги';
+      list.appendChild(empty);
+    }
+    for (const b of state.books) {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = `dd-item dd-book${b.id === state.currentBook ? ' dd-item-active' : ''}`;
+      const check = document.createElement('span');
+      check.className = 'dd-ico';
+      check.textContent = b.id === state.currentBook ? '✓' : '';
+      const text = document.createElement('span');
+      text.className = 'dd-grow';
+      const name = document.createElement('span');
+      name.className = 'dd-book-name';
+      name.textContent = b.title;
+      const meta = document.createElement('span');
+      meta.className = 'dd-book-meta';
+      meta.textContent = bookStatus(b);
+      text.append(name, meta);
+      item.append(check, text);
+      item.addEventListener('click', () => switchBook(b.id));
+      list.appendChild(item);
+    }
+    renderLibrary();
   }
 
   // ---------- PDF-файли ----------
-
-  function updateLibraryStatus() {
-    const text = (doc) => (doc ? `Збережено (${doc.numPages} стор.)` : 'Не завантажено');
-    $('status-vocab').textContent = text(state.pdfDocs.vocab);
-    $('status-oxford').textContent = text(state.pdfDocs.oxford);
-    $('del-vocab').classList.toggle('hidden', !state.pdfDocs.vocab);
-    $('del-oxford').classList.toggle('hidden', !state.pdfDocs.oxford);
-  }
-
-  // Видалити PDF з пам'яті браузера, щоб завантажити інший файл. Записи й словник залишаються.
-  async function deletePdf(book) {
-    const title = App.BOOKS[book].title;
-    if (!confirm(`Видалити PDF «${title}» з пам'яті браузера?\n\nВаші записи, нотатки і словник залишаться. Після цього можна завантажити файл заново.`)) return;
-    try {
-      await App.storage.del('pdfs', book);
-    } catch (err) {
-      alert(`Не вдалося видалити: ${err && err.message ? err.message : err}`);
-      return;
-    }
-    const doc = state.pdfDocs[book];
-    state.pdfDocs[book] = null;
-    state.outlines[book] = null;
-    App.translate.resetCache(book);
-    if (doc) { try { doc.destroy(); } catch (_) {} }
-    updateLibraryStatus();
-    if (state.currentBook === book) {
-      App.translate.close();
-      App.toc.render();
-      await App.viewer.render();
-    }
-  }
 
   function openPdf(buf) {
     // pdf.js «забирає» буфер собі, тому передаємо копію
     return pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
   }
 
-  async function handlePdfFile(book, file) {
-    if (!file) return;
+  // Завантажити PDF у книгу: існуючу (замінити файл) або нову (bookId = null)
+  async function storePdf(file, bookId) {
+    const buf = await file.arrayBuffer();
+    const doc = await openPdf(buf); // перевіряємо, що це справжній PDF
+    let book = bookId ? App.getBook(bookId) : null;
+    if (!book) {
+      book = { id: newBookId(), title: titleFromFile(file.name), addedAt: Date.now() };
+      state.books.push(book);
+    }
+    book.numPages = doc.numPages;
     try {
-      const buf = await file.arrayBuffer();
-      const doc = await openPdf(buf);
-      const oldDoc = state.pdfDocs[book];
-      state.pdfDocs[book] = doc;
-      state.outlines[book] = null;
-      App.translate.resetCache(book);
-      if (oldDoc) { try { oldDoc.destroy(); } catch (_) {} }
-      try {
-        await App.storage.put('pdfs', book, buf);
-      } catch (err) {
-        alert('PDF відкрито, але не вдалося зберегти його в пам\'яті браузера (можливо, бракує місця). Після перезапуску його доведеться обрати знову.');
-      }
-      await App.toc.loadOutline(book);
-      updateLibraryStatus();
-      closeModal();
-      if (state.currentBook === book) {
-        App.toc.render();
-        await App.loadAnnotations();
-        await App.viewer.render({ fit: true });
-      } else {
-        await switchBook(book);
-      }
+      await App.storage.put('pdfs', book.id, buf);
+      book.hasPdf = true;
     } catch (err) {
-      alert(`Не вдалося відкрити PDF: ${err && err.message ? err.message : err}`);
+      book.hasPdf = false;
+      alert(`Не вдалося зберегти «${book.title}» у пам'яті браузера (можливо, бракує місця).`);
+    }
+    await saveBookMeta(book);
+    try { doc.destroy(); } catch (_) {}
+    // Старий відкритий документ цієї книги більше не актуальний
+    if (state.pdfDocs[book.id]) {
+      try { state.pdfDocs[book.id].destroy(); } catch (_) {}
+      delete state.pdfDocs[book.id];
+    }
+    state.outlines[book.id] = null;
+    App.translate.resetCache(book.id);
+    return book;
+  }
+
+  async function handleFiles(fileList, bookId) {
+    const files = Array.from(fileList || []).filter(Boolean);
+    if (!files.length) return;
+    closeMenus();
+    let last = null;
+    const failed = [];
+    for (const file of files) {
+      try {
+        last = await storePdf(file, bookId);
+      } catch (err) {
+        failed.push(`${file.name}: ${err && err.message ? err.message : err}`);
+      }
+      bookId = null; // якщо обрано кілька файлів — решта стають новими книгами
+    }
+    sortBooks();
+    updateBookUI();
+    if (failed.length) alert(`Не вдалося відкрити:\n${failed.join('\n')}`);
+    if (last) {
+      closeModal();
+      await switchBook(last.id);
     }
   }
 
-  // ---------- Модальне вікно ----------
+  async function renameBook(id) {
+    const book = App.getBook(id);
+    if (!book) return;
+    const title = prompt('Нова назва книги:', book.title);
+    if (title == null || !title.trim()) return;
+    book.title = title.trim();
+    await saveBookMeta(book);
+    updateBookUI();
+    if (App.dictionary.isOpen()) App.dictionary.render();
+  }
+
+  // Видалити книгу: PDF, її записи й нотатки. Слова в словнику залишаються.
+  async function deleteBook(id) {
+    const book = App.getBook(id);
+    if (!book) return;
+    if (!confirm(`Видалити книгу «${book.title}»?\n\nРазом із PDF буде видалено записи пером, маркером і нотатки цієї книги. Слова у словнику залишаться.\n\nЯкщо записи ще потрібні — спершу зробіть «Експорт».`)) return;
+    try {
+      await App.storage.del('pdfs', id);
+      await App.storage.del('books', id);
+      const keys = await App.storage.keys('annotations');
+      for (const k of keys) {
+        if (String(k).startsWith(`${id}:p:`)) await App.storage.del('annotations', k);
+      }
+    } catch (err) {
+      alert(`Не вдалося видалити: ${err && err.message ? err.message : err}`);
+      return;
+    }
+    if (state.pdfDocs[id]) { try { state.pdfDocs[id].destroy(); } catch (_) {} delete state.pdfDocs[id]; }
+    delete state.outlines[id];
+    delete state.pages[id];
+    delete state.offsets[id];
+    App.translate.resetCache(id);
+    state.books = state.books.filter((b) => b.id !== id);
+    updateBookUI();
+    if (state.currentBook === id) {
+      await switchBook(state.books.length ? state.books[0].id : null);
+    } else {
+      App.saveSettings();
+    }
+  }
+
+  // Стартова картка, коли PDF не відкрито
+  App.renderEmptyState = function () {
+    const cur = App.getBook(state.currentBook);
+    if (cur) {
+      $('empty-title').textContent = cur.title;
+      $('empty-text').textContent = 'PDF цієї книги ще не завантажено. Оберіть файл — він збережеться в пам\'яті браузера разом із вашими записами.';
+      $('empty-upload-current').classList.remove('hidden');
+    } else {
+      $('empty-title').textContent = 'Додайте PDF-підручник';
+      $('empty-text').textContent = 'Завантажте PDF один раз — він збережеться в пам\'яті браузера на цьому iPad разом із вашими записами. Книг можна додавати скільки завгодно.';
+      $('empty-upload-current').classList.add('hidden');
+    }
+  };
+
+  // ---------- Вікно «Бібліотека і бекап» ----------
+
+  function renderLibrary() {
+    const list = $('library-list');
+    list.innerHTML = '';
+    if (!state.books.length) {
+      const empty = document.createElement('p');
+      empty.className = 'text-xs ui-muted text-center py-3';
+      empty.textContent = 'Бібліотека порожня. Додайте першу книгу кнопкою нижче.';
+      list.appendChild(empty);
+      return;
+    }
+    for (const b of state.books) {
+      const row = document.createElement('div');
+      row.className = 'lib-row modal-row';
+
+      const info = document.createElement('div');
+      info.className = 'min-w-0 flex-1';
+      const name = document.createElement('div');
+      name.className = 'font-semibold truncate';
+      name.textContent = b.title;
+      const status = document.createElement('div');
+      status.className = 'text-xs ui-muted';
+      status.textContent = bookStatus(b);
+      info.append(name, status);
+
+      const actions = document.createElement('div');
+      actions.className = 'flex items-center gap-1 shrink-0';
+
+      const upload = document.createElement('label');
+      upload.className = 'lib-btn btn-rose-grad cursor-pointer';
+      upload.textContent = b.hasPdf ? 'Замінити PDF' : 'Обрати PDF';
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'application/pdf';
+      input.className = 'hidden';
+      input.addEventListener('change', (e) => { handleFiles([e.target.files[0]], b.id); e.target.value = ''; });
+      upload.appendChild(input);
+
+      const rename = document.createElement('button');
+      rename.type = 'button';
+      rename.className = 'lib-btn btn-outline';
+      rename.textContent = '✎';
+      rename.title = 'Перейменувати';
+      rename.addEventListener('click', () => renameBook(b.id));
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'lib-btn btn-outline';
+      del.textContent = '🗑';
+      del.title = 'Видалити книгу';
+      del.addEventListener('click', () => deleteBook(b.id));
+
+      actions.append(upload, rename, del);
+      row.append(info, actions);
+      list.appendChild(row);
+    }
+  }
 
   function openModal() {
-    updateLibraryStatus();
+    closeMenus();
+    renderLibrary();
     $('library-modal').classList.remove('hidden');
     $('library-modal').classList.add('flex');
   }
@@ -171,11 +378,57 @@
     $('library-modal').classList.remove('flex');
   }
 
+  // ---------- Випадаючі меню ----------
+
+  function closeMenus(except) {
+    document.querySelectorAll('.dd.dd-open').forEach((dd) => {
+      if (dd !== except) dd.classList.remove('dd-open');
+    });
+  }
+
+  function setupDropdown(id) {
+    const dd = $(id);
+    dd.querySelector(':scope > button').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !dd.classList.contains('dd-open');
+      closeMenus(dd);
+      dd.classList.toggle('dd-open', willOpen);
+    });
+  }
+
+  // ---------- Інструменти ----------
+
+  App.selectTool = function (tool) {
+    state.tool = tool;
+    document.querySelectorAll('.tool-btn').forEach((btn) => {
+      btn.classList.toggle('tool-active', btn.dataset.tool === tool);
+    });
+    // «Рука»: полотно не перехоплює дотики, будь-що (і Pencil теж) гортає сторінку
+    $('ink-canvas').style.pointerEvents = tool === 'pan' ? 'none' : 'auto';
+  };
+
+  function updatePencilButton() {
+    const btn = $('btn-pencil-only');
+    btn.classList.toggle('dd-on', state.pencilOnly);
+    btn.title = state.pencilOnly
+      ? 'Пальцем — гортати й масштабувати, малює лише Pencil'
+      : 'Малювати можна і Pencil, і пальцем';
+  }
+
+  function updateTranslateButton() {
+    const btn = $('btn-translate');
+    btn.classList.toggle('dd-on', state.translateOn);
+    btn.title = state.translateOn
+      ? 'Переклад увімкнено: виділіть слово маркером'
+      : 'Переклад вимкнено';
+  }
+
   // ---------- Експорт / імпорт ----------
 
   async function exportNotes() {
     const dump = await App.storage.getAll('annotations');
     dump.__dictionary__ = await App.dictionary.getWords();
+    dump.__books__ = state.books.map(({ id, title, addedAt, numPages, totalPages }) => ({ id, title, addedAt, numPages, totalPages }));
     const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -192,9 +445,33 @@
     try {
       const data = JSON.parse(await file.text());
       if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('неправильний формат');
+
+      // Назви книг (самі PDF у бекап не входять — їх треба буде обрати заново)
+      let newBooks = 0;
+      if (Array.isArray(data.__books__)) {
+        for (const b of data.__books__) {
+          if (!b || typeof b.id !== 'string' || typeof b.title !== 'string') continue;
+          const existing = App.getBook(b.id);
+          if (existing) continue;
+          const book = { id: b.id, title: b.title, addedAt: b.addedAt || Date.now(), numPages: b.numPages, totalPages: b.totalPages, hasPdf: false };
+          state.books.push(book);
+          await saveBookMeta(book);
+          newBooks++;
+        }
+      }
+
       let count = 0;
       for (const [k, v] of Object.entries(data)) {
-        if (!/^(vocab|oxford):p:\d+$/.test(k) || !v || typeof v !== 'object') continue;
+        const m = k.match(/^(.+):p:\d+$/);
+        if (!m || !v || typeof v !== 'object') continue;
+        // Старі бекапи без списку книг: відновлюємо початкові книги, якщо їх видалили
+        if (!App.getBook(m[1])) {
+          const d = App.DEFAULT_BOOKS.find((x) => x.id === m[1]);
+          const book = d ? { ...d, hasPdf: false } : { id: m[1], title: 'Книга з бекапу', addedAt: Date.now(), hasPdf: false };
+          state.books.push(book);
+          await saveBookMeta(book);
+          newBooks++;
+        }
         await App.storage.put('annotations', k, {
           strokes: Array.isArray(v.strokes) ? v.strokes : [],
           notes: Array.isArray(v.notes) ? v.notes : []
@@ -202,10 +479,13 @@
         count++;
       }
       const words = Array.isArray(data.__dictionary__) ? await App.dictionary.importWords(data.__dictionary__) : 0;
+      sortBooks();
+      updateBookUI();
+      if (!state.currentBook && state.books.length) await switchBook(state.books[0].id);
       await App.loadAnnotations();
       App.ink.redraw();
       if (App.dictionary.isOpen()) App.dictionary.render();
-      alert(`Імпортовано сторінок із записами: ${count}\nСлів у словник: ${words}`);
+      alert(`Імпортовано сторінок із записами: ${count}\nСлів у словник: ${words}${newBooks ? `\nДодано книг до бібліотеки: ${newBooks} (оберіть для них PDF)` : ''}`);
     } catch (err) {
       alert(`Не вдалося імпортувати файл: ${err.message}`);
     }
@@ -214,7 +494,12 @@
   // ---------- Події ----------
 
   function bindUI() {
-    $('book-select').addEventListener('change', (e) => switchBook(e.target.value));
+    setupDropdown('dd-book');
+    setupDropdown('dd-more');
+    document.addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('.dd')) closeMenus();
+    });
+
     $('btn-prev').addEventListener('click', () => App.goToPage(App.currentPage() - 1));
     $('btn-next').addEventListener('click', () => App.goToPage(App.currentPage() + 1));
     $('page-input').addEventListener('change', (e) => App.goToPage(e.target.value));
@@ -242,6 +527,7 @@
     });
 
     $('btn-clear-page').addEventListener('click', () => {
+      closeMenus();
       const count = state.pageData.strokes.length;
       if (!count) {
         alert('На цій сторінці немає записів пером чи маркером.\nЯкщо ви бачите тут напис, він є частиною самого PDF-файлу, і застосунок не може його стерти.');
@@ -263,12 +549,11 @@
     // Зміст і Словник — по черзі, щоб сторінці лишалося місце
     $('btn-toc').addEventListener('click', () => { App.dictionary.close(); App.toc.toggle(); });
     $('btn-dict').addEventListener('click', () => { App.toc.close(); App.dictionary.toggle(); });
-    $('del-vocab').addEventListener('click', () => deletePdf('vocab'));
-    $('del-oxford').addEventListener('click', () => deletePdf('oxford'));
     $('btn-close-toc').addEventListener('click', () => App.toc.close());
     $('toc-search').addEventListener('input', () => App.toc.render());
 
     $('offset-input').addEventListener('change', (e) => {
+      if (!state.currentBook) return;
       state.offsets[state.currentBook] = parseInt(e.target.value, 10) || 0;
       App.saveSettings();
       App.toc.render();
@@ -277,11 +562,18 @@
 
     $('btn-library').addEventListener('click', openModal);
     $('btn-close-modal').addEventListener('click', closeModal);
-    $('upload-vocab').addEventListener('change', (e) => handlePdfFile('vocab', e.target.files[0]));
-    $('upload-oxford').addEventListener('change', (e) => handlePdfFile('oxford', e.target.files[0]));
-    document.querySelectorAll('.modal-upload').forEach((inp) => {
-      inp.addEventListener('change', (e) => handlePdfFile(inp.dataset.book, e.target.files[0]));
-    });
+    $('library-modal').addEventListener('click', (e) => { if (e.target === $('library-modal')) closeModal(); });
+
+    const bindUpload = (id, getBookId) => {
+      $(id).addEventListener('change', (e) => {
+        handleFiles(e.target.files, getBookId());
+        e.target.value = '';
+      });
+    };
+    bindUpload('add-book-menu', () => null);
+    bindUpload('add-book-modal', () => null);
+    bindUpload('upload-new', () => null);
+    bindUpload('upload-current', () => state.currentBook);
 
     $('btn-export-json').addEventListener('click', exportNotes);
     $('import-json').addEventListener('change', (e) => {
@@ -301,10 +593,11 @@
       }, 200);
     });
 
-    // Стрілки на клавіатурі гортають сторінки
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeMenus(); closeModal(); App.notes.close(); }
       const a = document.activeElement;
       if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT' || a.tagName === 'SELECT')) return;
+      // Стрілки на клавіатурі гортають сторінки
       if (e.key === 'ArrowLeft') App.goToPage(App.currentPage() - 1);
       if (e.key === 'ArrowRight') App.goToPage(App.currentPage() + 1);
     });
@@ -321,8 +614,6 @@
     App.dictionary.init();
     bindUI();
 
-    $('book-select').value = state.currentBook;
-    $('offset-input').value = String(App.currentOffset());
     $('color-picker').value = state.penColor;
     updatePencilButton();
     updateTranslateButton();
@@ -332,25 +623,20 @@
     try {
       await App.storage.open();
       const persisted = await App.storage.requestPersist();
-      for (const key of Object.keys(App.BOOKS)) {
-        const buf = await App.storage.get('pdfs', key);
-        if (!buf) continue;
-        try { state.pdfDocs[key] = await openPdf(buf); } catch (_) {}
-      }
+      await loadBooks();
       status.textContent = persisted
         ? 'Локальне сховище готове.'
         : 'Локальне сховище готове. Порада: додайте сайт на «Екран Додому» і час від часу робіть експорт нотаток.';
     } catch (_) {
+      state.books = App.DEFAULT_BOOKS.map((b) => ({ ...b, hasPdf: false }));
       status.textContent = 'Увага: локальне сховище недоступне у поточному режимі браузера.';
     }
 
-    updateLibraryStatus();
-    await App.toc.loadOutline(state.currentBook);
-    App.toc.render();
-    // Повертаємося на сторінку, де зупинилися минулого разу
-    state.pages[state.currentBook] = App.clamp(App.currentPage(), 1, App.maxPage());
-    await App.loadAnnotations();
-    await App.viewer.render({ fit: true });
+    if (!App.getBook(state.currentBook)) {
+      state.currentBook = (state.books.find((b) => b.hasPdf) || state.books[0] || {}).id || null;
+    }
+    // Повертаємося на книгу й сторінку, де зупинилися минулого разу
+    await switchBook(state.currentBook);
   }
 
   init();

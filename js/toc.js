@@ -47,7 +47,9 @@
         items: outline.map((i) => ({ label: i.label, page: i.pdfPage - offset, depth: i.depth }))
       };
     }
-    return { approx: true, items: App.FALLBACK_TOC[state.currentBook].map((i) => ({ ...i, depth: 0 })) };
+    const fallback = App.FALLBACK_TOC[state.currentBook];
+    if (!fallback) return { approx: false, items: [] };
+    return { approx: true, items: fallback.map((i) => ({ ...i, depth: 0 })) };
   }
 
   function render() {
@@ -60,6 +62,15 @@
       : '';
 
     list.innerHTML = '';
+    if (!items.length) {
+      const empty = document.createElement('div');
+      empty.className = 'dict-empty';
+      empty.textContent = App.currentDoc()
+        ? 'У цьому PDF немає вбудованого змісту. Переходьте за номером сторінки вгорі.'
+        : 'Спершу завантажте PDF цієї книги.';
+      list.appendChild(empty);
+      return;
+    }
     items
       .filter((item) => !q || item.label.toLowerCase().includes(q) || String(item.page).includes(q))
       .forEach((item) => {

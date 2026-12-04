@@ -163,6 +163,7 @@
   function canDraw(e) {
     if (state.tool === 'pan') return false;
     if (!state.pencilOnly) return true;
+    if (state.tool === 'note') return true; // нотатку можна поставити й пальцем
     return e.pointerType === 'pen' || e.pointerType === 'mouse';
   }
 
@@ -193,6 +194,9 @@
       App.selectTool('pen');
       return;
     }
+
+    // Почали писати на сторінці — відкрита нотатка закривається і зберігається
+    if (App.notes.isOpen()) App.notes.close();
 
     try { inkCanvas.setPointerCapture(e.pointerId); } catch (_) {}
     activePointerId = e.pointerId;
