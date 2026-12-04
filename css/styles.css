@@ -166,21 +166,52 @@ body {
 }
 
 /* На вужчих екранах (iPad вертикально, Split View) — лише значки */
+/* Підпис під значком (на вужчих екранах замість тексту поруч) */
+.cap { display: none; }
+
 @media (max-width: 1300px) {
+  .tool-btn,
+  .tb-left .tb-btn:not(#btn-prev):not(#btn-next):not(#btn-book),
+  #btn-undo,
+  #btn-more {
+    flex-direction: column;
+    gap: 1px;
+    min-height: 40px;
+    line-height: 1;
+  }
   .tool-btn .lbl,
-  .tb-left .tb-btn .lbl { display: none; }
-  .book-title { max-width: 130px; }
+  .tb-left .tb-btn .lbl,
+  #btn-undo .cap,
+  #btn-more .cap {
+    display: block;
+    font-size: 9.5px;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+  #btn-undo, #btn-more { font-size: 15px; }
+  /* Назву книги видно в меню 📚 і в заголовку змісту */
+  #btn-book { flex-direction: column; gap: 1px; min-height: 40px; line-height: 1; }
+  .book-title, .dd-caret { display: none; }
+  .cap-book { display: block; font-size: 9.5px; font-weight: 600; opacity: 0.85; }
 }
 @media (max-width: 1000px) {
-  #top-toolbar { gap: 6px; padding-left: 8px; padding-right: 8px; }
+  #top-toolbar { gap: 4px; padding-left: 6px; padding-right: 6px; }
   .tb-zone { gap: 4px; }
-  .tb-btn .lbl { display: none; }
-  .tb-btn { padding: 0 8px; }
-  .tool-btn { min-width: 32px; padding: 0 6px; }
-  .book-title { display: none; }
-  .page-input { width: 44px; }
+  .tb-btn { padding: 0 6px; }
+  .tb-group { gap: 3px; }
+  .tool-btn { min-width: 32px; padding: 0 3px; }
+  .color-picker { width: 28px; height: 28px; }
+  #btn-fit { flex-direction: column; gap: 1px; min-height: 40px; line-height: 1; }
+  #btn-fit .lbl { display: none; }
+  #btn-fit .cap { display: block; font-size: 9.5px; font-weight: 600; opacity: 0.85; }
+  .page-input { width: 42px; }
+  .zoom-label { min-width: 42px; }
 }
-@media (max-width: 760px) {
+@media (max-width: 800px) {
+  #page-total { display: none; }
+  .tool-group { padding: 2px; }
+}
+@media (max-width: 700px) {
   #top-toolbar { grid-template-columns: auto auto auto; overflow-x: auto; }
 }
 
@@ -511,16 +542,107 @@ body {
   color: #a0685a;
   border-bottom: 1px solid #f1d3c8;
 }
-.toc-list > * + * { border-top: 1px solid rgba(230, 207, 203, 0.6); }
+.toc-h { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.toc-search { font-size: 14px; }
+.toc-add {
+  width: 100%;
+  min-height: 40px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.toc-add:disabled { opacity: 0.5; }
+.toc-list { font-size: 14px; }
+.toc-section {
+  padding: 10px 12px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
 .toc-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 6px;
   color: var(--text);
+  border-bottom: 1px solid rgba(230, 207, 203, 0.6);
   transition: background 0.15s;
 }
 .toc-row:hover,
 .toc-row:active {
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.2));
 }
-.toc-page { color: var(--rose-deep); }
+.toc-row-current { background: rgba(255, 255, 255, 0.75); box-shadow: inset 3px 0 0 var(--rose); }
+.toc-go {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  text-align: left;
+}
+.toc-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc-page { color: var(--rose-deep); font-weight: 700; font-size: 12px; flex-shrink: 0; }
+.toc-act {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.toc-act:hover { background: rgba(255, 255, 255, 0.8); color: var(--rose-deep); }
+.toc-empty { padding: 16px 14px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.toc-empty b { color: var(--text); }
+.toc-offset {
+  border-top: 1px solid var(--line);
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.toc-offset summary { cursor: pointer; font-weight: 600; color: var(--text); }
+.toc-offset p { margin: 6px 0 8px; line-height: 1.45; }
+
+/* ---------- Підказка інструмента ---------- */
+.tool-hint {
+  position: fixed;
+  left: 50%;
+  top: 66px;
+  z-index: 60;
+  transform: translate(-50%, -6px);
+  max-width: calc(100% - 24px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(92, 67, 71, 0.9);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.tool-hint-show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Пояснення значків ---------- */
+.help-list > div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.help-list > div:last-child { border-bottom: none; }
+.help-list b { white-space: nowrap; }
+.help-list span { color: var(--muted); }
 
 /* ---------- Стартова картка та вікно PDF ---------- */
 .empty-card {

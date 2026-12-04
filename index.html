@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>English Study Workspace — iPad & Apple Pencil</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="css/styles.css?v=6" />
+  <link rel="stylesheet" href="css/styles.css?v=7" />
 </head>
 <body class="flex flex-col">
 
@@ -15,7 +15,7 @@
       <!-- Книги: перемикання, додавання, бібліотека і бекап -->
       <div class="dd" id="dd-book">
         <button id="btn-book" type="button" class="tb-btn btn-lilac" aria-haspopup="true">
-          <span aria-hidden="true">📚</span><span id="book-title" class="book-title">Книги</span><span class="dd-caret">▾</span>
+          <span aria-hidden="true">📚</span><span id="book-title" class="book-title">Книги</span><span class="dd-caret">▾</span><span class="cap cap-book">Книги</span>
         </button>
         <div id="menu-book" class="dd-menu">
           <div class="dd-label">Мої книги</div>
@@ -33,7 +33,7 @@
       <button id="btn-dict" type="button" class="tb-btn btn-soft" title="Словник і нотатки"><span aria-hidden="true">📖</span><span class="lbl">Словник</span></button>
 
       <div class="tb-group">
-        <button id="btn-prev" type="button" class="tb-btn btn-outline" title="Попередня сторінка">◀</button>
+        <button id="btn-prev" type="button" class="tb-btn btn-outline" title="Попередня сторінка" aria-label="Попередня сторінка">◀</button>
         <input id="page-input" type="number" min="1" value="1" class="page-input ui-input" />
         <span id="page-total" class="text-xs ui-muted font-medium">/ 1</span>
         <button id="btn-next" type="button" class="tb-btn btn-outline" title="Наступна сторінка">▶</button>
@@ -46,7 +46,7 @@
         <button id="btn-zoom-out" type="button" class="tb-btn btn-outline zoom-btn" title="Зменшити">−</button>
         <span id="zoom-label" class="zoom-label">100%</span>
         <button id="btn-zoom-in" type="button" class="tb-btn btn-outline zoom-btn" title="Збільшити">+</button>
-        <button id="btn-fit" type="button" class="tb-btn btn-soft" title="Вмістити сторінку в екран"><span aria-hidden="true">⤢</span><span class="lbl">По екрану</span></button>
+        <button id="btn-fit" type="button" class="tb-btn btn-soft" title="Вмістити сторінку в екран"><span aria-hidden="true">⤢</span><span class="lbl">По екрану</span><span class="cap">Екран</span></button>
       </div>
     </div>
 
@@ -62,20 +62,22 @@
 
       <input id="color-picker" type="color" value="#1d4ed8" class="color-picker" title="Колір пера" />
 
-      <button id="btn-undo" type="button" class="tb-btn btn-outline font-bold" title="Скасувати">↶</button>
+      <button id="btn-undo" type="button" class="tb-btn btn-outline font-bold" title="Скасувати останню дію"><span aria-hidden="true">↶</span><span class="cap">Назад</span></button>
 
       <!-- Рідше потрібне — у меню «Ще» -->
       <div class="dd" id="dd-more">
-        <button id="btn-more" type="button" class="tb-btn btn-soft" title="Інші налаштування" aria-haspopup="true">⋯</button>
+        <button id="btn-more" type="button" class="tb-btn btn-soft" title="Інші налаштування" aria-haspopup="true"><span aria-hidden="true">⋯</span><span class="cap">Ще</span></button>
         <div id="menu-more" class="dd-menu dd-menu-right">
           <button id="btn-translate" type="button" class="dd-item"><span class="dd-ico">🔤</span><span class="dd-grow">Переклад маркером</span><span class="dd-switch"></span></button>
           <button id="btn-pencil-only" type="button" class="dd-item"><span class="dd-ico">🖊️</span><span class="dd-grow">Малювати лише Pencil</span><span class="dd-switch"></span></button>
           <div class="dd-sep"></div>
+          <button id="btn-help" type="button" class="dd-item"><span class="dd-ico">？</span>Що означають значки</button>
           <button id="btn-clear-page" type="button" class="dd-item dd-danger"><span class="dd-ico">🗑</span>Стерти записи на сторінці</button>
         </div>
       </div>
     </div>
   </header>
+  <div id="tool-hint" class="tool-hint" aria-live="polite"></div>
 
   <!-- Основна робоча область -->
   <div class="flex flex-1 min-h-0 relative overflow-hidden">
@@ -83,17 +85,22 @@
     <aside id="toc-drawer" class="w-72 sm:w-80 toc-panel flex flex-col shrink-0 z-30 hidden">
       <div class="p-3 toc-head space-y-2">
         <div class="flex items-center justify-between">
-          <h2 class="font-bold text-sm toc-title">Зміст підручника</h2>
-          <button id="btn-close-toc" type="button" class="ui-close text-sm px-2 py-0.5">✕</button>
+          <h2 class="font-bold toc-title toc-h">Зміст книги</h2>
+          <button id="btn-close-toc" type="button" class="ui-close px-2 py-0.5">✕</button>
         </div>
-        <input id="toc-search" type="text" placeholder="Пошук юніта (напр. 75) або сторінки..." class="w-full px-2.5 py-1.5 text-xs rounded-lg ui-input" />
-        <div class="flex items-center justify-between text-xs ui-muted">
-          <span>Зсув сторінок PDF:</span>
-          <input id="offset-input" type="number" value="0" class="w-16 px-1.5 py-0.5 rounded ui-input text-center font-semibold" />
-        </div>
+        <button id="toc-add" type="button" class="toc-add btn-rose-grad">＋ Додати розділ: стор. <span id="toc-add-page">1</span></button>
+        <input id="toc-search" type="text" placeholder="Пошук розділу або сторінки…" class="w-full px-2.5 py-2 rounded-lg ui-input toc-search" />
       </div>
-      <p id="toc-note" class="hidden px-3 py-2 text-[11px] toc-note"></p>
-      <div id="toc-list" class="flex-1 overflow-y-auto toc-list text-xs"></div>
+      <p id="toc-note" class="hidden px-3 py-2 toc-note"></p>
+      <div id="toc-list" class="flex-1 overflow-y-auto toc-list"></div>
+      <details class="toc-offset">
+        <summary>Номери сторінок не збігаються з книгою?</summary>
+        <p>Якщо на сторінці надруковано «7», а вгорі показано іншу цифру, вкажіть різницю. Наприклад, у PDF є 4 сторінки обкладинки перед сторінкою 1 — впишіть 4.</p>
+        <label class="flex items-center justify-between gap-2">
+          <span>Зсув сторінок:</span>
+          <input id="offset-input" type="number" value="0" class="w-20 px-1.5 py-1 rounded ui-input text-center font-semibold" />
+        </label>
+      </details>
     </aside>
 
     <!-- Полотно книги -->
@@ -163,17 +170,43 @@
     </div>
   </div>
 
+  <!-- Пояснення значків -->
+  <div id="help-modal" class="fixed inset-0 modal-backdrop hidden items-center justify-center z-50 p-4">
+    <div class="modal-card rounded-2xl max-w-md w-full p-5 shadow-xl help-card">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-base">Що означають значки</h3>
+        <button id="btn-close-help" type="button" class="ui-close px-2">✕</button>
+      </div>
+      <div class="help-list">
+        <div><b>📚 Книги</b><span>вибрати книгу, додати нову, бібліотека і резервна копія</span></div>
+        <div><b>☰ Зміст</b><span>розділи книги; свої розділи додаються кнопкою «＋ Додати розділ»</span></div>
+        <div><b>📖 Словник</b><span>збережені слова і всі нотатки — торкніться нотатки, щоб перейти до неї</span></div>
+        <div><b>◀ 7 ▶</b><span>гортати сторінки або вписати номер</span></div>
+        <div><b>− 124% +</b><span>зменшити / збільшити сторінку</span></div>
+        <div><b>⤢ Екран</b><span>вмістити всю сторінку в екран</span></div>
+        <div><b>✏️ Перо</b><span>писати й малювати</span></div>
+        <div><b>🖍️ Маркер</b><span>виділяти; якщо ввімкнено переклад — виділене слово перекладеться</span></div>
+        <div><b>🧽 Гумка</b><span>стерти записи пером чи маркером</span></div>
+        <div><b>📝 Нотатка</b><span>торкніться місця на сторінці — там з'явиться мітка з вашим текстом</span></div>
+        <div><b>✋ Рука</b><span>лише гортати й рухати сторінку — нічого не малюється, навіть Pencil-ом</span></div>
+        <div><b>🟦 Колір</b><span>колір пера й маркера</span></div>
+        <div><b>↶ Назад</b><span>скасувати останній штрих або стирання</span></div>
+        <div><b>⋯ Ще</b><span>переклад, режим «лише Pencil», очищення сторінки</span></div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="js/config.js?v=6"></script>
-  <script src="js/state.js?v=6"></script>
-  <script src="js/storage.js?v=6"></script>
-  <script src="js/ink.js?v=6"></script>
-  <script src="js/notes.js?v=6"></script>
-  <script src="js/viewer.js?v=6"></script>
-  <script src="js/gestures.js?v=6"></script>
-  <script src="js/toc.js?v=6"></script>
-  <script src="js/translate.js?v=6"></script>
-  <script src="js/dictionary.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/config.js?v=7"></script>
+  <script src="js/state.js?v=7"></script>
+  <script src="js/storage.js?v=7"></script>
+  <script src="js/ink.js?v=7"></script>
+  <script src="js/notes.js?v=7"></script>
+  <script src="js/viewer.js?v=7"></script>
+  <script src="js/gestures.js?v=7"></script>
+  <script src="js/toc.js?v=7"></script>
+  <script src="js/translate.js?v=7"></script>
+  <script src="js/dictionary.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>

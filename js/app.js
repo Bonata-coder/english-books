@@ -45,6 +45,7 @@
     App.saveSettings();
     $('page-input').value = String(page);
     if (!(await App.loadAnnotations())) return;
+    if (App.toc.isOpen()) App.toc.render();
     await App.viewer.render(state.fitMode ? { fit: true } : {});
     $('viewer-scroll').scrollTop = 0;
   };
@@ -56,9 +57,10 @@
   }
 
   function saveBookMeta(book) {
-    const { id, title, numPages, addedAt, totalPages } = book;
-    return App.storage.put('books', id, { id, title, numPages, addedAt, totalPages }).catch(() => {});
+    const { id, title, numPages, addedAt, totalPages, toc } = book;
+    return App.storage.put('books', id, { id, title, numPages, addedAt, totalPages, toc }).catch(() => {});
   }
+  App.saveBookMeta = saveBookMeta;
 
   function newBookId() {
     return `b_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -398,8 +400,27 @@
 
   // ---------- Інструменти ----------
 
-  App.selectTool = function (tool) {
+  const TOOL_HINTS = {
+    pen: '✏️ Перо — пишіть і малюйте',
+    highlighter: '🖍️ Маркер — виділяйте текст; виділене слово перекладеться',
+    eraser: '🧽 Гумка — проведіть по запису, щоб стерти',
+    note: '📝 Нотатка — торкніться місця на сторінці',
+    pan: '✋ Рука — лише гортати сторінку, нічого не малюється'
+  };
+  let hintTimer = null;
+
+  // Коротка підказка під панеллю
+  App.hint = function (text) {
+    const el = $('tool-hint');
+    el.textContent = text;
+    el.classList.add('tool-hint-show');
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => el.classList.remove('tool-hint-show'), 2200);
+  };
+
+  App.selectTool = function (tool, opts = {}) {
     state.tool = tool;
+    if (opts.hint && TOOL_HINTS[tool]) App.hint(TOOL_HINTS[tool]);
     document.querySelectorAll('.tool-btn').forEach((btn) => {
       btn.classList.toggle('tool-active', btn.dataset.tool === tool);
     });
@@ -428,7 +449,7 @@
   async function exportNotes() {
     const dump = await App.storage.getAll('annotations');
     dump.__dictionary__ = await App.dictionary.getWords();
-    dump.__books__ = state.books.map(({ id, title, addedAt, numPages, totalPages }) => ({ id, title, addedAt, numPages, totalPages }));
+    dump.__books__ = state.books.map(({ id, title, addedAt, numPages, totalPages, toc }) => ({ id, title, addedAt, numPages, totalPages, toc }));
     const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -451,9 +472,16 @@
       if (Array.isArray(data.__books__)) {
         for (const b of data.__books__) {
           if (!b || typeof b.id !== 'string' || typeof b.title !== 'string') continue;
+          const toc = Array.isArray(b.toc) ? b.toc.filter((t) => t && typeof t.label === 'string' && Number.isInteger(t.page)) : undefined;
           const existing = App.getBook(b.id);
-          if (existing) continue;
-          const book = { id: b.id, title: b.title, addedAt: b.addedAt || Date.now(), numPages: b.numPages, totalPages: b.totalPages, hasPdf: false };
+          if (existing) {
+            if (toc && toc.length && !(existing.toc && existing.toc.length)) {
+              existing.toc = toc;
+              await saveBookMeta(existing);
+            }
+            continue;
+          }
+          const book = { id: b.id, title: b.title, addedAt: b.addedAt || Date.now(), numPages: b.numPages, totalPages: b.totalPages, toc, hasPdf: false };
           state.books.push(book);
           await saveBookMeta(book);
           newBooks++;
@@ -505,7 +533,7 @@
     $('page-input').addEventListener('change', (e) => App.goToPage(e.target.value));
 
     document.querySelectorAll('.tool-btn').forEach((btn) => {
-      btn.addEventListener('click', () => App.selectTool(btn.dataset.tool));
+      btn.addEventListener('click', () => App.selectTool(btn.dataset.tool, { hint: true }));
     });
 
     $('color-picker').addEventListener('input', (e) => {
@@ -559,6 +587,15 @@
       App.toc.render();
       App.goToPage(App.currentPage());
     });
+
+    $('btn-help').addEventListener('click', () => {
+      closeMenus();
+      $('help-modal').classList.remove('hidden');
+      $('help-modal').classList.add('flex');
+    });
+    const closeHelp = () => { $('help-modal').classList.add('hidden'); $('help-modal').classList.remove('flex'); };
+    $('btn-close-help').addEventListener('click', closeHelp);
+    $('help-modal').addEventListener('click', (e) => { if (e.target === $('help-modal')) closeHelp(); });
 
     $('btn-library').addEventListener('click', openModal);
     $('btn-close-modal').addEventListener('click', closeModal);
