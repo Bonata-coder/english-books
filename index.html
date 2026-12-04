@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>English Study Workspace — iPad & Apple Pencil</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="css/styles.css?v=8" />
+  <link rel="stylesheet" href="css/styles.css?v=9" />
 </head>
 <body class="flex flex-col">
 
@@ -90,8 +90,16 @@
         </div>
         <button id="toc-add" type="button" class="toc-add btn-rose-grad">＋ Додати розділ: стор. <span id="toc-add-page">1</span></button>
         <div class="toc-auto">
-          <button id="toc-auto" type="button" class="btn-lilac" title="Знайти зміст у PDF автоматично">✨ Автоматично</button>
-          <button id="toc-ocr" type="button" class="btn-lilac" title="Розпізнати надрукований зміст на відкритій сторінці">📷 Зміст з цієї сторінки</button>
+          <button id="toc-auto" type="button" class="btn-lilac" title="Пройти всі сторінки: для кожної — перша вправа або заголовок">✨ Сканувати книгу</button>
+          <button id="toc-ocr" type="button" class="btn-lilac" title="Відкрийте сторінку «Зміст» книги і натисніть">📷 Зчитати надрукований зміст</button>
+        </div>
+        <div id="toc-progress" class="toc-progress hidden">
+          <div class="toc-progress-top">
+            <span id="toc-progress-pct" class="toc-progress-pct">0%</span>
+            <button id="toc-stop" type="button" class="toc-stop">■ Зупинити</button>
+          </div>
+          <div class="toc-bar"><div id="toc-bar-fill" class="toc-bar-fill"></div></div>
+          <div id="toc-progress-text" class="toc-progress-text"></div>
         </div>
         <p id="toc-status" class="toc-status hidden"></p>
         <input id="toc-search" type="text" placeholder="Пошук розділу або сторінки…" class="w-full px-2.5 py-2 rounded-lg ui-input toc-search" />
@@ -203,17 +211,17 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="js/config.js?v=8"></script>
-  <script src="js/state.js?v=8"></script>
-  <script src="js/storage.js?v=8"></script>
-  <script src="js/ink.js?v=8"></script>
-  <script src="js/notes.js?v=8"></script>
-  <script src="js/viewer.js?v=8"></script>
-  <script src="js/gestures.js?v=8"></script>
-  <script src="js/toc.js?v=8"></script>
-  <script src="js/translate.js?v=8"></script>
-  <script src="js/autotoc.js?v=8"></script>
-  <script src="js/dictionary.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/config.js?v=9"></script>
+  <script src="js/state.js?v=9"></script>
+  <script src="js/storage.js?v=9"></script>
+  <script src="js/ink.js?v=9"></script>
+  <script src="js/notes.js?v=9"></script>
+  <script src="js/viewer.js?v=9"></script>
+  <script src="js/gestures.js?v=9"></script>
+  <script src="js/toc.js?v=9"></script>
+  <script src="js/translate.js?v=9"></script>
+  <script src="js/autotoc.js?v=9"></script>
+  <script src="js/dictionary.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>

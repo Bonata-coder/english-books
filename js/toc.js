@@ -10,6 +10,10 @@
     document.getElementById('toc-auto').addEventListener('click', () => App.autoToc.auto());
     document.getElementById('toc-ocr').addEventListener('click', () => App.autoToc.fromCurrentPage());
     document.getElementById('toc-calibrate').addEventListener('click', calibrate);
+    document.getElementById('toc-stop').addEventListener('click', () => {
+      App.autoToc.stop();
+      document.getElementById('toc-progress-text').textContent = 'Зупиняю після поточної сторінки…';
+    });
     statusEl = document.getElementById('toc-status');
     drawer = document.getElementById('toc-drawer');
     list = document.getElementById('toc-list');
@@ -96,6 +100,17 @@
   function setStatus(text) {
     statusEl.textContent = text || '';
     statusEl.classList.toggle('hidden', !text);
+  }
+
+  // Смужка прогресу сканування: {done, total, text} або null — сховати
+  function setProgress(p) {
+    const box = document.getElementById('toc-progress');
+    box.classList.toggle('hidden', !p);
+    if (!p) return;
+    const pct = p.total ? Math.floor((p.done / p.total) * 100) : 0;
+    document.getElementById('toc-progress-pct').textContent = `${pct}%`;
+    document.getElementById('toc-bar-fill').style.width = `${pct}%`;
+    document.getElementById('toc-progress-text').textContent = p.text || '';
   }
 
   function setBusy(on) {
@@ -201,8 +216,8 @@
         empty.textContent = 'Нічого не знайдено.';
       } else {
         empty.innerHTML = '<b>У цьому PDF немає вбудованого змісту</b> (так буває зі сканованими книгами).<br><br>'
-          + '<b>✨ Автоматично</b> — застосунок сам знайде зміст, якщо в PDF є текст.<br>'
-          + '<b>📷 Зміст з цієї сторінки</b> — для сканів: відкрийте сторінку, де в книзі надруковано зміст, і натисніть цю кнопку.<br>'
+          + '<b>✨ Сканувати книгу</b> — застосунок пройде всі сторінки й для кожної додасть у зміст першу вправу (або заголовок).<br>'
+          + '<b>📷 Зчитати надрукований зміст</b> — відкрийте сторінку «Зміст» книги і натисніть.<br>'
           + '<b>＋ Додати розділ</b> — додати поточну сторінку вручну.';
       }
       list.appendChild(empty);
@@ -222,5 +237,5 @@
     drawer.classList.add('hidden');
   }
 
-  App.toc = { init, loadOutline, render, toggle, close, isOpen, setStatus, setBusy, customItems, setCustom: saveCustom };
+  App.toc = { init, loadOutline, render, toggle, close, isOpen, setStatus, setBusy, setProgress, customItems, setCustom: saveCustom };
 })(window.App);

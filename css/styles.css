@@ -563,6 +563,33 @@ body {
 }
 .toc-auto button:disabled,
 .toc-calibrate:disabled { opacity: 0.5; }
+.toc-progress {
+  padding: 10px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e4d6ec;
+}
+.toc-progress-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.toc-progress-pct { font-size: 18px; font-weight: 700; color: var(--lilac-text); }
+.toc-stop {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #a44a4a;
+  background: #fbefee;
+  border: 1px solid #ecc8bf;
+}
+.toc-bar { height: 10px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.toc-bar-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--rose) 0%, var(--lilac) 100%);
+  transition: width 0.3s;
+}
+.toc-progress-text { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
 .toc-status {
   margin: 0;
   padding: 8px 10px;

@@ -1,7 +1,7 @@
 // Автоматичний зміст.
-//  • PDF з текстом: шукаємо надруковану сторінку «Зміст» на початку/в кінці книги і читаємо рядки «Назва …… 25».
-//    Якщо такої сторінки немає — збираємо заголовки (рядки, набрані помітно більшим шрифтом).
-//  • Скан без тексту: розпізнаємо (OCR, Tesseract.js) сторінку зі змістом, яку відкрив користувач.
+//  • «Сканувати книгу»: проходимо всі сторінки (текст PDF або розпізнавання скану) і для кожної
+//    додаємо в зміст один рядок — першу вправу на сторінці, а якщо вправ немає — перший заголовок.
+//  • «Зчитати надрукований зміст»: розпізнаємо сторінку «Зміст» книги, яку відкрив користувач.
 //  • В обох випадках пробуємо визначити зсув: який номер надруковано на сторінках PDF.
 (function (App) {
   const state = App.state;
@@ -61,20 +61,6 @@
     return out.map((l) => ({ text: l.text.replace(/\s+/g, ' ').trim(), y: l.y, size: l.size }));
   }
 
-  async function hasTextLayer(doc) {
-    const n = doc.numPages;
-    const sample = [...new Set([1, 2, 3, 5, 8, Math.floor(n / 3), Math.floor(n / 2), Math.floor((2 * n) / 3)])]
-      .filter((p) => p >= 1 && p <= n);
-    let chars = 0;
-    for (const p of sample) {
-      const page = await doc.getPage(p);
-      const content = await page.getTextContent();
-      for (const it of content.items) chars += (it.str || '').replace(/\s/g, '').length;
-      if (chars > 300) return true;
-    }
-    return false;
-  }
-
   // ---------- Розпізнавання (OCR) ----------
 
   function loadScript(src) {
@@ -108,6 +94,7 @@
     } finally {
       clearTimeout(timer);
     }
+    status('');
     return worker;
   }
   let ocrLabel = '';
@@ -259,71 +246,180 @@
     return out.filter((e, i) => out.findIndex((x) => x.label === e.label && x.page === e.page) === i);
   }
 
-  // ---------- Заголовки за розміром шрифту ----------
+  // ---------- Покрокове сканування книги: один рядок змісту на сторінку ----------
+  // На кожній сторінці шукаємо першу вправу («Вправа 5», «Exercise 3»…), а якщо вправи немає —
+  // перший заголовок. Колонтитули (той самий текст угорі багатьох сторінок) відкидаємо.
 
-  async function headingsFromText(doc) {
-    const n = doc.numPages;
-    const sizes = new Map();
-    const perPage = [];
-    for (let p = 1; p <= n; p++) {
-      if (p % 10 === 0) status(`Шукаю заголовки… стор. ${p} з ${n}`);
-      let lines = [];
-      try { lines = await textLines(doc, p); } catch (_) {}
-      for (const l of lines) {
-        const k = Math.round(l.size * 2) / 2;
-        sizes.set(k, (sizes.get(k) || 0) + l.text.length);
-      }
-      perPage.push({ p, lines });
-    }
-    // Розмір основного тексту — той, яким набрано найбільше літер
-    let body = 0;
-    let best = -1;
-    for (const [k, v] of sizes) if (v > best) { best = v; body = k; }
+  const EXERCISE_RE = /^(вправа|впр|exercise|ex|task|завдання|упражнение)\.?№?(\d{1,3})(?!\d)/i;
 
-    const found = [];
-    for (const { p, lines } of perPage) {
-      const cands = lines.filter((l) => {
-        const t = l.text;
-        if (t.length < 3 || t.length > 80 || !LETTER.test(t)) return false;
-        if (l.y < 0.04 || l.y > 0.96) return false;
-        return l.size >= body * 1.3 || CHAPTER_RE.test(t);
-      });
-      if (cands.length) found.push({ label: cands[0].text, pdfPage: p });
-    }
-    // Колонтитул (та сама назва вгорі багатьох сторінок) — це початок розділу: лишаємо першу появу
-    const seen = new Set();
-    return found.filter((f) => {
-      if (seen.has(f.label)) return false;
-      seen.add(f.label);
-      return true;
-    });
+  function exerciseOf(text) {
+    const squashed = text.replace(/\s+/g, '');
+    const m = squashed.match(EXERCISE_RE);
+    if (!m) return null;
+    const word = /^(вправа|впр)/i.test(m[1]) ? 'Вправа' : /^(завдання)/i.test(m[1]) ? 'Завдання'
+      : /^(task)/i.test(m[1]) ? 'Task' : /^(упражнение)/i.test(m[1]) ? 'Упражнение' : 'Exercise';
+    return `${word} ${parseInt(m[2], 10)}`;
   }
 
-  // ---------- Сторінка «Зміст» у PDF з текстом ----------
+  function looksLikeHeading(text) {
+    const t = text.trim();
+    if (t.length < 3 || t.length > 60) return false;
+    const letters = t.match(new RegExp(LETTER.source, 'g')) || [];
+    if (letters.length < 3 || letters.length < t.replace(/\s/g, '').length * 0.6) return false;
+    if (/^\d/.test(t)) return false;           // «1. This is …» — це речення вправи
+    if (/[©®@#$%^*={}<>|\\~]/.test(t)) return false; // сміття розпізнавання
+    // Має бути хоч одне справжнє слово з 4+ літер
+    if (!new RegExp(`(${LETTER.source}){4,}`).test(t)) return false;
+    if (/[.,;]$/.test(t) && t.length > 25) return false;
+    return true;
+  }
 
-  async function findContentsInText(doc) {
+  // Що є на сторінці: {exercise, headings: [..]} з рядків [{text, y, size}]
+  function analysePage(lines) {
+    const body = lines.filter((l) => l.y > 0.06 && l.y < 0.94);
+    let exercise = null;
+    for (const l of body) {
+      exercise = exerciseOf(l.text);
+      if (exercise) break;
+    }
+    // Розмір основного тексту сторінки — той, яким набрано найбільше літер
+    const weight = new Map();
+    for (const l of body) {
+      const k = Math.round(l.size);
+      weight.set(k, (weight.get(k) || 0) + l.text.length);
+    }
+    let bodySize = 0;
+    let best = -1;
+    for (const [k, v] of weight) if (v > best) { best = v; bodySize = k; }
+
+    const headings = [];
+    for (const l of body) {
+      if (!looksLikeHeading(l.text)) continue;
+      const t = l.text.trim();
+      const caps = t === t.toUpperCase() && /[A-ZА-ЯЇІЄҐ]/.test(t);
+      if ((bodySize && l.size >= bodySize * 1.3) || (caps && t.replace(/[^A-Za-zА-Яа-яЇїІіЄєҐґ]/g, '').length >= 4)) {
+        headings.push(tidyLabel(cleanLabel(t)));
+        if (headings.length >= 3) break;
+      }
+    }
+    return { exercise, headings };
+  }
+
+  async function ocrPageLines(doc, pdfPageNum) {
+    const w = await getWorker();
+    await w.setParameters({ tessedit_pageseg_mode: '3', tessedit_char_whitelist: '' });
+    const canvas = await renderCanvas(doc, pdfPageNum, 1400);
+    const { data } = await w.recognize(canvas);
+    return (data.lines || []).map((l) => ({
+      text: (l.text || '').replace(/\s+/g, ' ').trim(),
+      y: l.bbox.y0 / canvas.height,
+      size: l.bbox.y1 - l.bbox.y0
+    })).filter((l) => l.text);
+  }
+
+  // Рядки змісту зі знайденого: один на сторінку
+  function buildEntries(pages) {
+    const freq = new Map();
+    for (const pg of pages) for (const h of new Set(pg.headings)) freq.set(h, (freq.get(h) || 0) + 1);
+    const out = [];
+    for (const pg of pages) {
+      const heading = pg.headings.find((h) => freq.get(h) <= 2) || null; // колонтитули повторюються
+      let label = null;
+      if (pg.exercise) label = heading ? `${heading} · ${pg.exercise}` : pg.exercise;
+      else if (heading) label = heading;
+      if (label) out.push({ label, pdfPage: pg.p });
+    }
+    return out;
+  }
+
+  let stopRequested = false;
+
+  // 1 сторінка, 2 сторінки, 5 сторінок
+  function pagesWord(n) {
+    const a = n % 10;
+    const b = n % 100;
+    if (a === 1 && b !== 11) return `${n} сторінка`;
+    if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return `${n} сторінки`;
+    return `${n} сторінок`;
+  }
+
+  function fmtTime(sec) {
+    if (sec < 60) return 'менше хвилини';
+    const m = Math.round(sec / 60);
+    return m < 60 ? `≈ ${m} хв` : `≈ ${Math.floor(m / 60)} год ${m % 60} хв`;
+  }
+
+  async function scanBook(doc) {
+    const book = App.getBook(state.currentBook);
     const n = doc.numPages;
-    const cand = [];
-    for (let p = 1; p <= Math.min(n, 20); p++) cand.push(p);
-    for (let p = Math.max(21, n - 14); p <= n; p++) cand.push(p);
-    const scored = [];
-    for (const p of cand) {
-      status(`Шукаю сторінку «Зміст»… стор. ${p}`);
+    let pages = [];
+    let start = 1;
+    if (book.scan && Array.isArray(book.scan.pages) && book.scan.next > 1 && book.scan.next <= n) {
+      if (confirm(`Минулого разу сканування зупинилось на сторінці ${book.scan.next} з ${n}.\n\nПродовжити з цього місця? («Скасувати» — почати спочатку)`)) {
+        pages = book.scan.pages;
+        start = book.scan.next;
+      }
+    }
+
+    stopRequested = false;
+    App.toc.setProgress({ done: start - 1, total: n, text: 'Починаю…' });
+    const t0 = Date.now();
+    let usedOcr = false;
+    let p = start;
+    for (; p <= n; p++) {
+      if (stopRequested) break;
       let lines = [];
       try { lines = await textLines(doc, p); } catch (_) {}
-      const entries = parseEntries(lines, n);
-      const titled = lines.slice(0, 6).some((l) => CONTENTS_WORD.test(l.text));
-      scored.push({ p, entries, score: entries.length + (titled ? 6 : 0), titled });
+      const chars = lines.reduce((sum, l) => sum + l.text.length, 0);
+      if (chars < 40) {
+        usedOcr = true;
+        App.toc.setProgress({ done: p - 1, total: n, text: `Сторінка ${p} з ${n} · розпізнаю скан…` });
+        try { lines = await ocrPageLines(doc, p); } catch (err) { if (!worker) throw err; }
+      }
+      const info = analysePage(lines);
+      pages.push({ p, exercise: info.exercise, headings: info.headings });
+
+      const doneNow = p - start + 1;
+      const left = ((Date.now() - t0) / 1000 / doneNow) * (n - p);
+      App.toc.setProgress({ done: p, total: n, text: `Сторінка ${p} з ${n}${p < n ? ` · лишилось ${fmtTime(left)}` : ''}` });
+      // Зберігаємо проміжний результат, щоб можна було продовжити після зупинки чи перезапуску
+      if (p % 15 === 0) {
+        book.scan = { next: p + 1, pages };
+        await App.saveBookMeta(book);
+      }
     }
-    const bestPage = scored.reduce((a, b) => (b.score > a.score ? b : a), { score: 0 });
-    if (!bestPage.p || bestPage.entries.length < 4) return [];
-    // Зміст на кількох сторінках поспіль
-    const result = [...bestPage.entries];
-    const idx = scored.indexOf(bestPage);
-    for (let i = idx + 1; i < scored.length && scored[i].p === scored[i - 1].p + 1 && scored[i].entries.length >= 3; i++) {
-      result.push(...scored[i].entries);
+
+    const finished = p > n;
+    book.scan = finished ? null : { next: p, pages };
+    await App.saveBookMeta(book);
+    App.toc.setProgress(null);
+
+    const entries = buildEntries(pages);
+    if (!entries.length) {
+      status(finished
+        ? 'На сторінках не знайшлося ні вправ, ні заголовків. Можна додати розділи вручну кнопкою «＋ Додати розділ».'
+        : `Сканування зупинено на сторінці ${p}. Поки що нічого не знайдено — натисніть «✨ Сканувати книгу», щоб продовжити.`);
+      return;
     }
-    return result;
+
+    const manual = App.toc.customItems().filter((i) => !i.auto);
+    const off = App.currentOffset();
+    const stamp = Date.now().toString(36);
+    await App.toc.setCustom([...manual, ...entries.map((e, i) => ({ id: `a_${stamp}_${i}`, label: e.label, page: e.pdfPage - off, auto: true }))]);
+
+    let msg = finished
+      ? `Готово: у змісті ${pagesWord(entries.length)} із вправами чи заголовками.`
+      : `Зупинено на сторінці ${p} з ${n}. У змісті вже ${pagesWord(entries.length)}; натисніть «✨ Сканувати книгу», щоб продовжити.`;
+
+    // Нумерацію сторінок книги визначаємо, якщо її ще не налаштовано
+    if (finished && off === 0) {
+      const offset = await detectOffset(doc, !usedOcr);
+      if (offset != null && offset !== 0) {
+        await App.setOffset(offset);
+        msg += ` Нумерацію визначено автоматично: сторінка 1 книги — це ${1 + offset}-та сторінка PDF.`;
+      }
+    }
+    status(msg);
   }
 
   // ---------- Зсув: номер, надрукований на сторінці ----------
@@ -366,11 +462,21 @@
           }
         } else {
           const w = await getWorker();
-          const canvas = await renderCanvas(doc, p, 1200);
+          await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' });
+          const canvas = await renderCanvas(doc, p, 1400);
+          const W = canvas.width;
           const h = Math.floor(canvas.height * 0.1);
+          const read = async (rect) => {
+            const { data } = await w.recognize(canvas, { rectangle: rect });
+            return ((data.text || '').match(/\b\d{1,4}\b/g) || []).map(Number);
+          };
           for (const top of [0, canvas.height - h]) {
-            const { data } = await w.recognize(canvas, { rectangle: { left: 0, top, width: canvas.width, height: h } });
-            numbers.push(...((data.text || '').match(/\b\d{1,4}\b/g) || []).map(Number));
+            let found = await read({ left: 0, top, width: W, height: h });
+            // Не знайшли — читаємо ліву, середню і праву третину смуги окремо
+            if (!found.length) {
+              for (let k = 0; k < 3; k++) found.push(...(await read({ left: Math.floor((W * k) / 3), top, width: Math.floor(W / 3), height: h })));
+            }
+            numbers.push(...found);
           }
         }
       } catch (_) { /* пропускаємо сторінку */ }
@@ -417,33 +523,23 @@
     } catch (err) {
       status(`Помилка: ${err && err.message ? err.message : err}`);
     } finally {
+      App.toc.setProgress(null);
       await freeWorker();
       busy = false;
       App.toc.setBusy(false);
     }
   }
 
-  // Кнопка «✨ Автоматично»
+  // Кнопка «✨ Сканувати книгу»
   function auto() {
     return guard(async (doc) => {
-      status('Перевіряю, чи є в PDF текст…');
-      if (!(await hasTextLayer(doc))) {
-        status('Це сканована книга — в PDF лише зображення сторінок. Відкрийте сторінку, де надруковано зміст книги (зазвичай на початку або в кінці), і натисніть «📷 Зміст з цієї сторінки».');
-        return;
-      }
-      const fromContents = await findContentsInText(doc);
-      const offset = await detectOffset(doc, true);
-      if (fromContents.length >= 3) {
-        await apply(fromContents, { printed: true, offset });
-        return;
-      }
-      const heads = await headingsFromText(doc);
-      if (heads.length < 2) {
-        status('Не вдалося знайти ні сторінку «Зміст», ні заголовки. Відкрийте сторінку зі змістом і натисніть «📷 Зміст з цієї сторінки» або додайте розділи вручну.');
-        return;
-      }
-      await apply(heads, { printed: false, offset });
+      status('');
+      await scanBook(doc);
     });
+  }
+
+  function stop() {
+    stopRequested = true;
   }
 
   // Кнопка «📷 Зміст з цієї сторінки»: читає відкриту сторінку (і, за бажанням, наступні)
@@ -477,5 +573,5 @@
     });
   }
 
-  App.autoToc = { auto, fromCurrentPage, isBusy: () => busy, _parseEntries: parseEntries, _voteOffset: voteOffset };
+  App.autoToc = { auto, stop, fromCurrentPage, isBusy: () => busy, _analysePage: analysePage, _buildEntries: buildEntries, _parseEntries: parseEntries, _voteOffset: voteOffset };
 })(window.App);

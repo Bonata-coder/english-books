@@ -100,8 +100,8 @@
   }
 
   function saveBookMeta(book) {
-    const { id, title, numPages, addedAt, totalPages, toc } = book;
-    return App.storage.put('books', id, { id, title, numPages, addedAt, totalPages, toc }).catch(() => {});
+    const { id, title, numPages, addedAt, totalPages, toc, scan } = book;
+    return App.storage.put('books', id, { id, title, numPages, addedAt, totalPages, toc, scan }).catch(() => {});
   }
   App.saveBookMeta = saveBookMeta;
 
