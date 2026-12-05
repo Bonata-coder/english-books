@@ -1,5 +1,5 @@
 // Нотатки на сторінці.
-// Кожна нотатка — це мітка (📝) рівно в тому місці, де її поставили. Торкання мітки відкриває
+// Кожна нотатка — це мітка рівно в тому місці, де її поставили. Торкання мітки відкриває
 // вікно з текстом поруч із нею; кнопка «Зберегти» закриває вікно, і на сторінці лишається лише мітка.
 // Зі «Словника» → «Нотатки» можна перейти прямо до мітки: сторінка прокрутиться до неї, мітка блимне.
 (function (App) {
@@ -12,21 +12,44 @@
     layer = document.getElementById('notes-layer');
   }
 
+  // Види міток: нотатка (текст), зірочка (відмічена сторінка), сердечко (важливе місце).
+  // До зірочки й сердечка текст можна дописати, але він необов'язковий.
+  const KINDS = {
+    note: { icon: 'sticky-note', name: 'Нотатка', del: 'Видалити' },
+    star: { icon: 'star', name: 'Зірочка', del: 'Прибрати' },
+    heart: { icon: 'heart', name: 'Важливе', del: 'Прибрати' }
+  };
+  const kindOf = (n) => (n && KINDS[n.kind] ? n.kind : 'note');
+
   function find(id) {
     return state.pageData.notes.find((n) => n.id === id) || null;
   }
 
-  function add(pt) {
+  function add(pt, kind = 'note') {
     const note = {
       id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      kind: KINDS[kind] ? kind : 'note',
       x: App.clamp(pt.x, 0, 1),
       y: App.clamp(pt.y, 0, 1),
       text: '',
       createdAt: Date.now()
     };
     state.pageData.notes.push(note);
-    draftIds.add(note.id);
-    open(note.id, { focus: true });
+    if (note.kind === 'note') {
+      draftIds.add(note.id);
+      open(note.id, { focus: true });
+    } else {
+      // Зірочка й сердечко ставляться одразу; вікно для тексту відкривається, але без клавіатури
+      open(note.id);
+      App.saveAnnotations();
+      changed();
+    }
+  }
+
+  // Мітки змінились — оновлюємо «Зміст» і «Словник», якщо вони відкриті
+  function changed() {
+    if (App.dictionary && App.dictionary.isOpen()) App.dictionary.render();
+    if (App.toc && App.toc.isOpen()) App.toc.render();
   }
 
   function open(id, opts = {}) {
@@ -48,7 +71,7 @@
     draftIds.delete(id);
     if (openId === id) openId = null;
     App.saveAnnotations();
-    if (App.dictionary && App.dictionary.isOpen()) App.dictionary.render();
+    changed();
   }
 
   function close() {
@@ -63,7 +86,7 @@
     if (openId === id) openId = null;
     render();
     App.saveAnnotations();
-    if (App.dictionary && App.dictionary.isOpen()) App.dictionary.render();
+    changed();
   }
 
   // Нова сторінка — забуваємо відкрите вікно
@@ -77,15 +100,35 @@
     return t.length > 60 ? `${t.slice(0, 60)}…` : t;
   }
 
-  function makePin(n, index) {
+  // Номер показуємо лише у звичайних нотаток (зірочки й сердечка — без номера)
+  function noteNumber(n) {
+    if (kindOf(n) !== 'note') return 0;
+    return state.pageData.notes.filter((x) => kindOf(x) === 'note').indexOf(n) + 1;
+  }
+
+  function editorTitle(n) {
+    const k = kindOf(n);
+    const num = noteNumber(n);
+    return `${KINDS[k].name}${num ? ` ${num}` : ''} · стор. ${App.currentPage()}`;
+  }
+
+  function makePin(n) {
+    const k = kindOf(n);
     const pin = document.createElement('button');
     pin.type = 'button';
-    pin.className = `note-pin pointer-events-auto${n.id === openId ? ' note-pin-open' : ''}`;
+    pin.className = `note-pin note-pin-${k} pointer-events-auto${n.id === openId ? ' note-pin-open' : ''}`;
     pin.dataset.noteId = n.id;
     pin.style.left = `${n.x * 100}%`;
     pin.style.top = `${n.y * 100}%`;
-    pin.title = preview(n.text) || 'Порожня нотатка';
-    pin.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-sticky-note"/></svg><span class="note-pin-num">${index + 1}</span>`;
+    pin.title = preview(n.text) || (k === 'note' ? 'Порожня нотатка' : KINDS[k].name);
+    pin.append(App.icon(KINDS[k].icon));
+    const num = noteNumber(n);
+    if (num) {
+      const badge = document.createElement('span');
+      badge.className = 'note-pin-num';
+      badge.textContent = String(num);
+      pin.append(badge);
+    }
     pin.addEventListener('pointerdown', (e) => e.stopPropagation());
     pin.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -95,15 +138,18 @@
     return pin;
   }
 
-  function makeEditor(n, index) {
+  function makeEditor(n) {
+    const k = kindOf(n);
     const box = document.createElement('div');
-    box.className = 'sticky-note pointer-events-auto';
+    box.className = `sticky-note sticky-${k} pointer-events-auto`;
     box.addEventListener('pointerdown', (e) => e.stopPropagation());
 
     const header = document.createElement('div');
     header.className = 'note-head';
     const title = document.createElement('span');
-    title.textContent = `Нотатка ${index + 1} · стор. ${App.currentPage()}`;
+    title.prepend(App.icon(KINDS[k].icon));
+    title.append(` ${editorTitle(n)}`);
+    title.className = 'note-head-title';
     const x = document.createElement('button');
     x.type = 'button';
     x.className = 'ui-close note-x';
@@ -115,7 +161,8 @@
     const ta = document.createElement('textarea');
     ta.className = 'note-text';
     ta.rows = 4;
-    ta.placeholder = 'Введіть текст нотатки…';
+    ta.placeholder = k === 'note' ? 'Введіть текст нотатки…' : 'Коментар (необов\'язково)…';
+    ta.rows = k === 'note' ? 4 : 2;
     ta.value = n.text || '';
     ta.addEventListener('input', () => {
       n.text = ta.value;
@@ -127,10 +174,10 @@
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'note-btn note-btn-del';
-    del.textContent = 'Видалити';
+    del.textContent = KINDS[k].del;
     del.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      if ((n.text || '').trim() && !confirm('Видалити цю нотатку?')) return;
+      if ((n.text || '').trim() && !confirm(k === 'note' ? 'Видалити цю нотатку?' : 'Прибрати мітку разом із коментарем?')) return;
       remove(n.id);
     });
     const save = document.createElement('button');
@@ -172,10 +219,10 @@
     layer.innerHTML = '';
     const notes = state.pageData.notes;
     if (openId && !find(openId)) openId = null;
-    notes.forEach((n, i) => layer.appendChild(makePin(n, i)));
+    notes.forEach((n) => layer.appendChild(makePin(n)));
     if (openId) {
       const i = notes.findIndex((n) => n.id === openId);
-      const box = makeEditor(notes[i], i);
+      const box = makeEditor(notes[i]);
       layer.appendChild(box);
       placeEditor(box, notes[i]);
     }
@@ -200,5 +247,25 @@
     return true;
   }
 
-  App.notes = { init, add, render, reveal, close, reset, isOpen: () => !!openId };
+  // Усі нотатки й мітки з усіх сторінок (для «Змісту» і «Словника»).
+  // Порожні нотатки пропускаємо, а зірочки й сердечка показуємо й без тексту.
+  async function collect() {
+    let all = {};
+    try { all = await App.storage.getAll('annotations'); } catch (_) {}
+    if (state.pageDataKey) all[state.pageDataKey] = state.pageData; // поточна сторінка — з пам'яті
+    const out = [];
+    for (const [key, value] of Object.entries(all)) {
+      const m = key.match(/^(.+):p:(-?\d+)$/);
+      if (!m || !value || !Array.isArray(value.notes)) continue;
+      for (const n of value.notes) {
+        const kind = kindOf(n);
+        const text = (n.text || '').trim();
+        if (kind === 'note' && !text) continue;
+        out.push({ id: n.id, kind, book: m[1], page: Number(m[2]), y: n.y || 0, text });
+      }
+    }
+    return out.sort((a, b) => (a.book === b.book ? (a.page - b.page || a.y - b.y) : a.book.localeCompare(b.book)));
+  }
+
+  App.notes = { init, add, render, reveal, close, reset, collect, KINDS, isOpen: () => !!openId };
 })(window.App);

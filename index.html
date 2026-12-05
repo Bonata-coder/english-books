@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>English Study Workspace — iPad & Apple Pencil</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="css/styles.css?v=11" />
+  <link rel="stylesheet" href="css/styles.css?v=14" />
 </head>
 <body class="flex flex-col">
   <!-- Іконки (контурні, у стилі Lucide — lucide.dev, ліцензія ISC). Використання: <svg class="ic"><use href="#i-назва"/></svg> -->
@@ -39,6 +39,8 @@
     <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
     <symbol id="i-undo-2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></symbol>
   </svg>
 
   <!-- Верхня панель: ліворуч — книга й навігація, по центру — масштаб, праворуч — інструменти -->
@@ -89,6 +91,8 @@
         <button data-tool="highlighter" type="button" class="tool-btn" title="Маркер"><svg class="ic" aria-hidden="true"><use href="#i-highlighter"/></svg><span class="lbl">Маркер</span></button>
         <button data-tool="eraser" type="button" class="tool-btn" title="Гумка"><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg><span class="lbl">Гумка</span></button>
         <button data-tool="note" type="button" class="tool-btn" title="Нотатка: торкніться місця на сторінці"><svg class="ic" aria-hidden="true"><use href="#i-sticky-note"/></svg><span class="lbl">Нотатка</span></button>
+        <button data-tool="star" type="button" class="tool-btn tool-mark tool-star" title="Зірочка: відмітити сторінку (прочитати, домашнє завдання)"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span class="lbl">Зірочка</span></button>
+        <button data-tool="heart" type="button" class="tool-btn tool-mark tool-heart" title="Сердечко: позначити важливе місце"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg><span class="lbl">Важливе</span></button>
         <button data-tool="pan" type="button" class="tool-btn" title="Рука: гортати сторінку"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span class="lbl">Рука</span></button>
       </div>
 
@@ -261,6 +265,8 @@
         <div><b><svg class="ic" aria-hidden="true"><use href="#i-highlighter"/></svg> Маркер</b><span>виділяти; якщо ввімкнено переклад — виділене слово перекладеться</span></div>
         <div><b><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg> Гумка</b><span>стерти записи пером чи маркером</span></div>
         <div><b><svg class="ic" aria-hidden="true"><use href="#i-sticky-note"/></svg> Нотатка</b><span>торкніться місця на сторінці — там з'явиться мітка з вашим текстом</span></div>
+        <div><b class="help-star"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg> Зірочка</b><span>відмітити сторінку: що прочитати, де домашнє завдання. Усі відмічені сторінки — у «Змісті»</span></div>
+        <div><b class="help-heart"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg> Важливе</b><span>позначити важливе місце на сторінці. Усі сердечка — у «Словник» → «Нотатки»</span></div>
         <div><b><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg> Рука</b><span>лише гортати й рухати сторінку — нічого не малюється, навіть Pencil-ом</span></div>
         <div><b><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg> Колір</b><span>колір пера й маркера</span></div>
         <div><b><svg class="ic" aria-hidden="true"><use href="#i-undo-2"/></svg> Назад</b><span>скасувати останній штрих або стирання</span></div>
@@ -270,17 +276,17 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="js/config.js?v=11"></script>
-  <script src="js/state.js?v=11"></script>
-  <script src="js/storage.js?v=11"></script>
-  <script src="js/ink.js?v=11"></script>
-  <script src="js/notes.js?v=11"></script>
-  <script src="js/viewer.js?v=11"></script>
-  <script src="js/gestures.js?v=11"></script>
-  <script src="js/toc.js?v=11"></script>
-  <script src="js/translate.js?v=11"></script>
-  <script src="js/autotoc.js?v=11"></script>
-  <script src="js/dictionary.js?v=11"></script>
-  <script src="js/app.js?v=11"></script>
+  <script src="js/config.js?v=14"></script>
+  <script src="js/state.js?v=14"></script>
+  <script src="js/storage.js?v=14"></script>
+  <script src="js/ink.js?v=14"></script>
+  <script src="js/notes.js?v=14"></script>
+  <script src="js/viewer.js?v=14"></script>
+  <script src="js/gestures.js?v=14"></script>
+  <script src="js/toc.js?v=14"></script>
+  <script src="js/translate.js?v=14"></script>
+  <script src="js/autotoc.js?v=14"></script>
+  <script src="js/dictionary.js?v=14"></script>
+  <script src="js/app.js?v=14"></script>
 </body>
 </html>

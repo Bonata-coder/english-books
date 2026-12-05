@@ -5,6 +5,14 @@
 
   let drawer, list, search, tabWords, tabNotes;
   let mode = 'words';
+  let noteFilter = 'all'; // all | heart | star | note
+  const FILTERS = [
+    ['all', 'Усі', null],
+    ['heart', 'Важливе', 'heart'],
+    ['star', 'Зірочки', 'star'],
+    ['note', 'Нотатки', 'sticky-note']
+  ];
+  const EMPTY_TEXT = { heart: 'Важливе місце', star: 'Відмічена сторінка' };
   let renderSeq = 0;
 
   function init() {
@@ -31,20 +39,9 @@
     }
   }
 
-  async function getPageNotes() {
-    let all = {};
-    try { all = await App.storage.getAll('annotations'); } catch (_) {}
-    // Поточна сторінка — з пам'яті, щоб щойно надруковане теж було видно
-    if (state.pageDataKey) all[state.pageDataKey] = state.pageData;
-    const out = [];
-    for (const [key, value] of Object.entries(all)) {
-      const m = key.match(/^(.+):p:(-?\d+)$/);
-      if (!m || !value || !Array.isArray(value.notes)) continue;
-      for (const n of value.notes) {
-        if ((n.text || '').trim()) out.push({ id: n.id, book: m[1], page: Number(m[2]), y: n.y || 0, text: n.text.trim() });
-      }
-    }
-    return out.sort((a, b) => (a.book === b.book ? (a.page - b.page || a.y - b.y) : a.book.localeCompare(b.book)));
+  // Нотатки, сердечка й зірочки з усіх сторінок
+  function getPageNotes() {
+    return App.notes.collect();
   }
 
   // Додати слово (якщо таке вже є — оновлюємо і піднімаємо нагору)
@@ -131,6 +128,21 @@
     }
   }
 
+  // Фільтр над списком: Усі / Важливе / Зірочки / Нотатки (з кількістю)
+  function filterChips(data) {
+    const box = el('div', 'dict-chips');
+    for (const [key, label, icon] of FILTERS) {
+      const count = key === 'all' ? data.length : data.filter((n) => n.kind === key).length;
+      const chip = el('button', `dict-chip dict-chip-${key}${noteFilter === key ? ' dict-chip-on' : ''}`);
+      chip.type = 'button';
+      if (icon) chip.append(App.icon(icon));
+      chip.append(` ${label} ${count}`);
+      chip.addEventListener('click', () => { noteFilter = key; render(); });
+      box.appendChild(chip);
+    }
+    return box;
+  }
+
   function empty(text) {
     list.innerHTML = '';
     list.appendChild(el('div', 'dict-empty', text));
@@ -173,15 +185,25 @@
         list.appendChild(row);
       }
     } else {
-      const items = data.filter((n) => !q || n.text.toLowerCase().includes(q));
-      if (!items.length) {
-        return empty(q ? 'Нічого не знайдено.' : 'Нотаток ще немає. Оберіть інструмент «Нотатка» і торкніться потрібного місця на сторінці.');
-      }
+      const items = data
+        .filter((n) => noteFilter === 'all' || n.kind === noteFilter)
+        .filter((n) => !q || n.text.toLowerCase().includes(q) || String(n.page) === q);
       list.innerHTML = '';
+      list.appendChild(filterChips(data));
+      if (!items.length) {
+        list.appendChild(el('div', 'dict-empty', q || noteFilter !== 'all'
+          ? 'Нічого не знайдено.'
+          : 'Тут з\'являться нотатки, сердечка й зірочки з усіх сторінок. Оберіть на панелі «Нотатка», «Зірочка» або «Важливе» і торкніться потрібного місця на сторінці.'));
+        return;
+      }
       for (const n of items) {
-        const row = el('div', 'dict-item dict-item-click');
-        row.title = 'Показати нотатку на сторінці';
-        row.append(el('div', 'dict-note', n.text), pageLink(n.book, n.page, n.id));
+        const row = el('div', `dict-item dict-item-click dict-kind-${n.kind}`);
+        row.title = 'Показати на сторінці';
+        const line = el('div', 'dict-note');
+        if (n.kind !== 'note') line.append(App.icon(App.notes.KINDS[n.kind].icon), ' ');
+        if (n.text) line.append(n.text);
+        else line.append(el('span', 'dict-note-empty', EMPTY_TEXT[n.kind] || ''));
+        row.append(line, pageLink(n.book, n.page, n.id));
         row.addEventListener('click', () => goTo(n.book, n.page, n.id));
         list.appendChild(row);
       }

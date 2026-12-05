@@ -6,6 +6,7 @@
   const PEN_WIDTH = 2.5;          // CSS-пікселі при масштабі, на якому малювали
   const HIGHLIGHTER_WIDTH = 16;
   const ERASER_RADIUS = 18;       // CSS-пікселі на екрані
+  const MARK_TOOLS = new Set(['note', 'star', 'heart']); // інструменти, що ставлять мітку на сторінку
 
   let inkCanvas, liveCanvas, inkCtx, liveCtx;
   let cssW = 1, cssH = 1;
@@ -106,16 +107,23 @@
     return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
   }
 
+  // Половина товщини лінії на екрані: товсту лінію маркера стирає й дотик до її краю
+  function halfWidthCss(s) {
+    const w = s.relWidth ? s.relWidth * cssW : (s.width || (s.tool === 'highlighter' ? HIGHLIGHTER_WIDTH : PEN_WIDTH));
+    return w / 2;
+  }
+
   function strokeHit(s, pt) {
     const px = pt.x * cssW;
     const py = pt.y * cssH;
     const pts = s.points || [];
+    const reach = ERASER_RADIUS + halfWidthCss(s);
     if (pts.length === 1) {
-      return Math.hypot(px - pts[0].x * cssW, py - pts[0].y * cssH) < ERASER_RADIUS;
+      return Math.hypot(px - pts[0].x * cssW, py - pts[0].y * cssH) < reach;
     }
     for (let i = 1; i < pts.length; i++) {
       // Перевіряємо відрізки, а не лише точки — швидкі лінії теж стираються
-      if (distToSegment(px, py, pts[i - 1].x * cssW, pts[i - 1].y * cssH, pts[i].x * cssW, pts[i].y * cssH) < ERASER_RADIUS) {
+      if (distToSegment(px, py, pts[i - 1].x * cssW, pts[i - 1].y * cssH, pts[i].x * cssW, pts[i].y * cssH) < reach) {
         return true;
       }
     }
@@ -163,7 +171,7 @@
   function canDraw(e) {
     if (state.tool === 'pan') return false;
     if (!state.pencilOnly) return true;
-    if (state.tool === 'note') return true; // нотатку можна поставити й пальцем
+    if (MARK_TOOLS.has(state.tool)) return true; // нотатку й мітки можна поставити й пальцем
     return e.pointerType === 'pen' || e.pointerType === 'mouse';
   }
 
@@ -189,14 +197,18 @@
 
     const pt = posOf(e);
 
-    if (state.tool === 'note') {
-      App.notes.add(pt);
+    if (MARK_TOOLS.has(state.tool)) {
+      App.notes.add(pt, state.tool);
       App.selectTool('pen');
       return;
     }
 
-    // Почали писати на сторінці — відкрита нотатка закривається і зберігається
-    if (App.notes.isOpen()) App.notes.close();
+    // Відкрите вікно нотатки чи мітки: торкання сторінки лише закриває його (і зберігає),
+    // без випадкової крапки пером. Писати можна з наступного дотику.
+    if (App.notes.isOpen()) {
+      App.notes.close();
+      return;
+    }
 
     try { inkCanvas.setPointerCapture(e.pointerId); } catch (_) {}
     activePointerId = e.pointerId;

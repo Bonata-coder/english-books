@@ -12,12 +12,17 @@
 
   const saved = loadSettings();
 
+  // Значення змінної з :root у css/styles.css
+  function cssVar(name) {
+    try { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); } catch (_) { return ''; }
+  }
+
   const state = {
     books: [],                       // [{id, title, hasPdf, numPages, addedAt}] — заповнює app.js зі сховища
     currentBook: saved.currentBook || 'vocab',
     pages: Object.assign({}, saved.pages),
     offsets: Object.assign({}, saved.offsets),
-    penColor: saved.penColor || '#1d4ed8',
+    penColor: saved.penColor || cssVar('--pen-default') || '#1d4ed8',
     penWidth: saved.penWidth || 2.5,
     hlWidth: saved.hlWidth || 16,
     pencilOnly: saved.pencilOnly !== false,

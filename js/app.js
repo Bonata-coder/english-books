@@ -465,7 +465,7 @@
   function setupWidth() {
     $('pen-width').addEventListener('input', (e) => {
       state.penWidth = Number(e.target.value);
-      if (state.tool === 'highlighter') App.selectTool('pen');
+      if (state.tool !== 'pen') App.selectTool('pen');
       updateWidthUI();
     });
     $('hl-width').addEventListener('input', (e) => {
@@ -485,6 +485,8 @@
     highlighter: ['highlighter', 'Маркер — виділяйте текст; виділене слово перекладеться'],
     eraser: ['eraser', 'Гумка — проведіть по запису, щоб стерти'],
     note: ['sticky-note', 'Нотатка — торкніться місця на сторінці'],
+    star: ['star', 'Зірочка — торкніться сторінки, щоб відмітити її'],
+    heart: ['heart', 'Важливе — торкніться важливого місця на сторінці'],
     pan: ['hand', 'Рука — лише гортати сторінку, нічого не малюється']
   };
   let hintTimer = null;
@@ -716,7 +718,7 @@
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closeMenus(); closeModal(); App.notes.close(); }
+      if (e.key === 'Escape') { closeMenus(); closeModal(); closeHelp(); App.notes.close(); }
       const a = document.activeElement;
       if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT' || a.tagName === 'SELECT')) return;
       // Стрілки на клавіатурі гортають сторінки

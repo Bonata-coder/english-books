@@ -21,10 +21,20 @@
   --danger: #b03a83;        /* «Стерти», «Видалити», «Зупинити» */
 
   /* Похідні відтінки — рахуються з кольорів вище, вручну міняти не треба */
-  --lilac-line: color-mix(in srgb, var(--lilac) 30%, white);      /* рамки бузкових блоків */
-  --note-bg: color-mix(in srgb, var(--rose-deep) 8%, white);      /* нотатка */
-  --note-bg-deep: color-mix(in srgb, var(--rose-deep) 20%, white);
-  --note-line: color-mix(in srgb, var(--rose-deep) 40%, white);   /* рамка нотатки */
+  --lilac-line: color-mix(in srgb, var(--lilac) 30%, var(--field));      /* рамки бузкових блоків */
+  --note-bg: color-mix(in srgb, var(--rose-deep) 8%, var(--field));      /* нотатка */
+  --note-bg-deep: color-mix(in srgb, var(--rose-deep) 20%, var(--field));
+  --note-line: color-mix(in srgb, var(--rose-deep) 40%, var(--field));   /* рамка нотатки */
+
+  /* Білий */
+  --on-accent: #ffffff;     /* текст і значки на кольорових кнопках */
+  --field: #ffffff;         /* поля введення, картки, повзунок перемикача; з нього ж — світлі відтінки */
+  --page: #ffffff;          /* фон під сторінкою книги */
+
+  --pen-default: #1d4ed8;   /* колір пера, поки його не змінили */
+
+  --star: #d99a2b;          /* зірочка — відмічена сторінка */
+  --heart: #e0457b;         /* сердечко — важливе місце */
 }
 
 * {
@@ -130,7 +140,7 @@ body {
   text-align: center;
   font-size: 14px;
   font-weight: 700;
-  color: var(--rose-deep);
+  color: var(--text);
 }
 
 /* Інструменти — сегментована група */
@@ -158,7 +168,7 @@ body {
 .tool-btn:hover { background: var(--soft-hover); }
 .tool-btn.tool-active {
   background: linear-gradient(135deg, var(--rose) 0%, var(--rose-deep) 100%);
-  color: #ffffff;
+  color: var(--on-accent);
   box-shadow: 0 2px 6px color-mix(in srgb, var(--rose) 30%, transparent);
 }
 
@@ -168,7 +178,7 @@ body {
   padding: 2px;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: #ffffff;
+  background: var(--field);
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -177,7 +187,7 @@ body {
 /* Підпис під значком (на вужчих екранах замість тексту поруч) */
 .cap { display: none; }
 
-@media (max-width: 1300px) {
+@media (max-width: 1440px) {
   .tool-btn,
   .tb-left .tb-btn:not(#btn-prev):not(#btn-next):not(#btn-book),
   #btn-undo,
@@ -202,7 +212,7 @@ body {
   .book-title, .dd-caret { display: none; }
   .cap-book { display: block; font-size: 9.5px; font-weight: 600; opacity: 0.85; }
 }
-@media (max-width: 1000px) {
+@media (max-width: 1180px) {
   #top-toolbar { gap: 4px; padding-left: 6px; padding-right: 6px; }
   .tb-zone { gap: 4px; }
   .tb-btn { padding: 0 6px; }
@@ -219,8 +229,20 @@ body {
   #page-total { display: none; }
   .tool-group { padding: 2px; }
 }
-@media (max-width: 700px) {
-  #top-toolbar { grid-template-columns: auto auto auto; overflow-x: auto; }
+/* iPad mini у портреті, Split View: лише значки, без підписів (підказка — при утриманні) */
+@media (max-width: 900px) {
+  #top-toolbar { gap: 3px; padding-left: 4px; padding-right: 4px; }
+  .tb-zone, .tb-group { gap: 2px; }
+  .tool-btn .lbl,
+  .tb-left .tb-btn .lbl,
+  #btn-undo .cap, #btn-more .cap, #btn-fit .cap, .cap-book { display: none; }
+  .tool-btn, .tb-btn { min-height: 36px; min-width: 32px; padding: 0 4px; }
+  .zoom-btn { padding: 0 4px; }
+  .zoom-label { min-width: 38px; font-size: 12px; }
+  .page-input { width: 38px; }
+}
+@media (max-width: 720px) {
+  #btn-fit, .zoom-label { display: none; }
 }
 
 /* ---------- Випадаючі меню ---------- */
@@ -300,8 +322,8 @@ body {
   width: 17px;
   height: 17px;
   border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  background: var(--field);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 20%, transparent);
   transition: transform 0.2s;
 }
 .dd-on .dd-switch { background: var(--sage); }
@@ -337,7 +359,7 @@ body {
   position: absolute;
   left: 0;
   top: 0;
-  background: #ffffff;
+  background: var(--page);
   box-shadow: 0 10px 30px color-mix(in srgb, var(--text) 16%, transparent);
   transform-origin: 0 0;
 }
@@ -391,7 +413,7 @@ body {
   padding: 0 3px;
   border-radius: 999px;
   background: var(--rose-deep);
-  color: #ffffff;
+  color: var(--on-accent);
   font-size: 10px;
   font-weight: 700;
   line-height: 16px;
@@ -437,13 +459,13 @@ body {
   padding: 6px 8px;
   border-radius: 8px;
   border: 1px solid var(--note-line);
-  background: rgba(255, 255, 255, 0.7);
+  background: color-mix(in srgb, var(--field) 70%, transparent);
   resize: vertical;
   font: inherit;
   -webkit-user-select: text;
   user-select: text;
 }
-.sticky-note textarea:focus { outline: none; border-color: var(--rose); background: #ffffff; }
+.sticky-note textarea:focus { outline: none; border-color: var(--rose); background: var(--field); }
 .note-foot {
   display: flex;
   justify-content: space-between;
@@ -457,10 +479,10 @@ body {
   font-size: 13px;
   font-weight: 700;
 }
-.note-btn-del { color: var(--danger); background: rgba(255, 255, 255, 0.6); border: 1px solid var(--note-line); }
+.note-btn-del { color: var(--danger); background: color-mix(in srgb, var(--field) 60%, transparent); border: 1px solid var(--note-line); }
 .note-btn-save {
   flex: 1;
-  color: #ffffff;
+  color: var(--on-accent);
   background: linear-gradient(135deg, var(--rose) 0%, var(--rose-deep) 100%);
   box-shadow: 0 2px 6px color-mix(in srgb, var(--rose) 30%, transparent);
 }
@@ -479,7 +501,7 @@ body {
 
 .btn-active {
   background: linear-gradient(135deg, var(--rose) 0%, var(--rose-deep) 100%);
-  color: #ffffff;
+  color: var(--on-accent);
   box-shadow: 0 2px 6px color-mix(in srgb, var(--rose) 30%, transparent);
 }
 
@@ -499,29 +521,29 @@ body {
 .btn-lilac:hover { background: var(--lilac-line); }
 
 .btn-pencil-on {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--sage) 75%, white) 0%, var(--sage) 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--sage) 75%, var(--field)) 0%, var(--sage) 100%);
+  color: var(--on-accent);
 }
 .btn-pencil-off {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--peach) 75%, white) 0%, var(--peach) 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--peach) 75%, var(--field)) 0%, var(--peach) 100%);
+  color: var(--on-accent);
 }
 
 .btn-rose-grad {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--rose-deep) 70%, white) 0%, var(--rose-deep) 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--rose-deep) 70%, var(--field)) 0%, var(--rose-deep) 100%);
+  color: var(--on-accent);
   box-shadow: 0 3px 10px color-mix(in srgb, var(--rose) 25%, transparent);
 }
 .btn-lilac-grad {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--lilac) 75%, white) 0%, var(--lilac-text) 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--lilac) 75%, var(--field)) 0%, var(--lilac-text) 100%);
+  color: var(--on-accent);
   box-shadow: 0 3px 10px color-mix(in srgb, var(--lilac-text) 25%, transparent);
 }
 .btn-rose-grad:hover,
 .btn-lilac-grad:hover { filter: brightness(0.96); }
 
 .ui-input {
-  background: #ffffff;
+  background: var(--field);
   border: 1px solid var(--line);
   color: var(--text);
 }
@@ -581,7 +603,7 @@ body {
   font-size: 13px;
   font-weight: 700;
   color: var(--lilac-text);
-  background: rgba(255, 255, 255, 0.6);
+  background: color-mix(in srgb, var(--field) 60%, transparent);
   border: 1px solid var(--lilac-line);
 }
 .toc-auto-caret { transition: transform 0.2s; }
@@ -601,7 +623,7 @@ body {
 .toc-progress {
   padding: 10px;
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--field);
   border: 1px solid var(--lilac-line);
 }
 .toc-progress-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
@@ -613,8 +635,8 @@ body {
   font-size: 13px;
   font-weight: 700;
   color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 8%, white);
-  border: 1px solid color-mix(in srgb, var(--danger) 30%, white);
+  background: color-mix(in srgb, var(--danger) 8%, var(--field));
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--field));
 }
 .toc-bar { height: 10px; border-radius: 999px; background: var(--soft); overflow: hidden; }
 .toc-bar-fill {
@@ -629,7 +651,7 @@ body {
   margin: 0;
   padding: 8px 10px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.75);
+  background: color-mix(in srgb, var(--field) 75%, transparent);
   border: 1px solid var(--lilac-line);
   color: var(--lilac-text);
   font-size: 12.5px;
@@ -663,9 +685,9 @@ body {
 }
 .toc-row:hover,
 .toc-row:active {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.2));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--field) 85%, transparent), color-mix(in srgb, var(--field) 20%, transparent));
 }
-.toc-row-current { background: rgba(255, 255, 255, 0.75); box-shadow: inset 3px 0 0 var(--rose); }
+.toc-row-current { background: color-mix(in srgb, var(--field) 75%, transparent); box-shadow: inset 3px 0 0 var(--rose); }
 .toc-go {
   flex: 1;
   min-width: 0;
@@ -686,7 +708,7 @@ body {
   font-weight: 700;
   flex-shrink: 0;
 }
-.toc-act:hover { background: rgba(255, 255, 255, 0.8); color: var(--rose-deep); }
+.toc-act:hover { background: color-mix(in srgb, var(--field) 80%, transparent); color: var(--rose-deep); }
 .toc-empty { padding: 16px 14px; color: var(--muted); font-size: 14px; line-height: 1.5; }
 .toc-empty b { color: var(--text); }
 .toc-offset {
@@ -709,7 +731,7 @@ body {
   padding: 8px 14px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--text) 90%, transparent);
-  color: #ffffff;
+  color: var(--on-accent);
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
@@ -747,7 +769,7 @@ body {
   color: var(--text);
 }
 .modal-row {
-  background: rgba(255, 255, 255, 0.7);
+  background: color-mix(in srgb, var(--field) 70%, transparent);
   border: 1px solid var(--line);
 }
 .modal-foot { border-top: 1px solid var(--line); }
@@ -829,10 +851,10 @@ body {
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
-  background: rgba(255, 255, 255, 0.5);
+  background: color-mix(in srgb, var(--field) 50%, transparent);
 }
 .dict-tab-active {
-  color: #ffffff;
+  color: var(--on-accent);
   background: linear-gradient(135deg, var(--rose) 0%, var(--lilac) 100%);
   box-shadow: 0 2px 6px color-mix(in srgb, var(--rose) 25%, transparent);
 }
@@ -882,14 +904,14 @@ body {
   font-size: 11px;
   font-weight: 600;
   color: var(--lilac-text);
-  background: rgba(255, 255, 255, 0.7);
+  background: color-mix(in srgb, var(--field) 70%, transparent);
   border: 1px solid var(--lilac-line);
 }
-.dict-link:hover { background: #ffffff; }
+.dict-link:hover { background: var(--field); }
 .dict-link-off { display: inline-block; opacity: 0.6; }
 .dict-item-click { cursor: pointer; transition: background 0.15s; }
 .dict-item-click:hover,
-.dict-item-click:active { background: rgba(255, 255, 255, 0.6); }
+.dict-item-click:active { background: color-mix(in srgb, var(--field) 60%, transparent); }
 .dict-empty {
   padding: 16px 14px;
   color: var(--muted);
@@ -955,10 +977,69 @@ body {
   margin-top: 4px;
   padding: 0 14px;
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--field);
   border: 1px solid var(--line);
 }
 .width-preview span { display: block; width: 100%; border-radius: 999px; }
 @media (max-width: 900px) {
   .width-btn { min-width: 30px; padding: 0 4px; }
 }
+
+/* Підписи й числа на верхній панелі — одного кольору, як основний текст */
+#btn-book, #page-total { color: var(--text); }
+
+/* ---------- Зірочки й сердечка ---------- */
+.tool-star:not(.tool-active) .ic { color: var(--star); }
+.tool-heart:not(.tool-active) .ic { color: var(--heart); }
+.help-star .ic { color: var(--star) !important; fill: var(--star); }
+.help-heart .ic { color: var(--heart) !important; fill: var(--heart); }
+
+/* Мітки на сторінці: кружечок із заповненою фігурою */
+.note-pin-star,
+.note-pin-heart {
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  border-radius: 50%;
+  background: var(--field);
+}
+.note-pin-star { border-color: color-mix(in srgb, var(--star) 55%, var(--field)); color: var(--star); }
+.note-pin-heart { border-color: color-mix(in srgb, var(--heart) 55%, var(--field)); color: var(--heart); }
+.note-pin-star .ic, .note-pin-heart .ic { width: 19px; height: 19px; fill: currentColor; }
+.note-pin .ic { width: 16px; height: 16px; }
+.note-pin-star.note-pin-open { border-color: var(--star); }
+.note-pin-heart.note-pin-open { border-color: var(--heart); }
+
+/* Вікно коментаря біля зірочки / сердечка */
+.note-head-title { display: inline-flex; align-items: center; gap: 4px; }
+.note-head-title .ic { width: 14px; height: 14px; }
+.sticky-star .note-head-title .ic { color: var(--star); fill: var(--star); }
+.sticky-heart .note-head-title .ic { color: var(--heart); fill: var(--heart); }
+
+/* Зміст: відмічені сторінки */
+.toc-star { display: inline-flex; margin-right: 5px; vertical-align: -0.15em; }
+.toc-star .ic { width: 14px; height: 14px; color: var(--star); fill: var(--star); }
+.toc-marks { border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+
+/* Словник → Нотатки: фільтр і мітки */
+.dict-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 10px 4px; }
+.dict-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  background: color-mix(in srgb, var(--field) 55%, transparent);
+  border: 1px solid var(--line);
+}
+.dict-chip .ic { width: 13px; height: 13px; }
+.dict-chip-heart .ic { color: var(--heart); fill: var(--heart); }
+.dict-chip-star .ic { color: var(--star); fill: var(--star); }
+.dict-chip-on { background: var(--field); border-color: var(--rose); color: var(--rose); }
+.dict-kind-star .dict-note > .ic { color: var(--star); fill: var(--star); width: 14px; height: 14px; }
+.dict-kind-heart .dict-note > .ic { color: var(--heart); fill: var(--heart); width: 14px; height: 14px; }
+.dict-note-empty { color: var(--muted); font-style: italic; }

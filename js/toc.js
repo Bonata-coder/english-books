@@ -4,6 +4,7 @@
   let drawer, list, search, note;
 
   let statusEl;
+  let marksSeq = 0;
 
   function init() {
     document.getElementById('toc-add').addEventListener('click', addCurrent);
@@ -155,6 +156,7 @@
   function makeRow(item, currentPage) {
     const row = document.createElement('div');
     row.className = `toc-row${item.page === currentPage ? ' toc-row-current' : ''}`;
+    row.dataset.page = String(item.page);
     row.style.paddingLeft = `${12 + item.depth * 14}px`;
 
     const go = document.createElement('button');
@@ -225,6 +227,8 @@
       pdfShown.forEach((i) => list.appendChild(makeRow(i, cur)));
     }
 
+    renderMarks(q, cur);
+
     if (!ownShown.length && !pdfShown.length) {
       const empty = document.createElement('div');
       empty.className = 'toc-empty';
@@ -238,6 +242,62 @@
       }
       list.appendChild(empty);
     }
+  }
+
+  // ---------- Відмічені сторінки (зірочки) ----------
+  // Мітки лежать разом зі сторінками в сховищі, тому дочитуємо їх окремо й домальовуємо:
+  // розділ «Відмічені сторінки» вгорі і зірочку біля пунктів змісту на цих сторінках.
+  async function renderMarks(q, cur) {
+    const seq = ++marksSeq;
+    const book = state.currentBook;
+    const all = await App.notes.collect();
+    if (seq !== marksSeq || book !== state.currentBook || !list) return;
+    const stars = all.filter((n) => n.book === book && n.kind === 'star');
+    const starPages = new Set(stars.map((n) => n.page));
+
+    list.querySelectorAll('.toc-row[data-page]').forEach((row) => {
+      if (!starPages.has(Number(row.dataset.page))) return;
+      const label = row.querySelector('.toc-label');
+      if (label && !label.querySelector('.toc-star')) {
+        const s = document.createElement('span');
+        s.className = 'toc-star';
+        s.title = 'На цій сторінці є зірочка';
+        s.append(App.icon('star'));
+        label.prepend(s);
+      }
+    });
+
+    const shown = stars.filter((n) => !q || n.text.toLowerCase().includes(q) || String(n.page) === q);
+    if (!shown.length) return;
+    const box = document.createElement('div');
+    box.className = 'toc-marks';
+    box.appendChild(sectionTitle(`Відмічені сторінки (${shown.length})`));
+    for (const n of shown) {
+      const row = document.createElement('div');
+      row.className = `toc-row toc-mark-row${n.page === cur ? ' toc-row-current' : ''}`;
+      row.style.paddingLeft = '12px';
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'toc-go';
+      const label = document.createElement('span');
+      label.className = 'toc-label';
+      const s = document.createElement('span');
+      s.className = 'toc-star';
+      s.append(App.icon('star'));
+      label.append(s, n.text || `Сторінка ${n.page}`);
+      const page = document.createElement('span');
+      page.className = 'toc-page';
+      page.textContent = `стор. ${n.page}`;
+      go.append(label, page);
+      go.addEventListener('click', async () => {
+        if (App.currentPage() !== n.page) await App.goToPage(n.page);
+        requestAnimationFrame(() => App.notes.reveal(n.id));
+      });
+      row.appendChild(go);
+      box.appendChild(row);
+    }
+    // Порожнє повідомлення «немає змісту» лишаємо нижче — відмічені сторінки йдуть першими
+    list.prepend(box);
   }
 
   function toggle() {
