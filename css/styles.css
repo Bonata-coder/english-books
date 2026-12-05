@@ -3,21 +3,21 @@
 
 /* ---------- Пудрова палітра ---------- */
 :root {
-  --icon: #3c4a5c;
+  --icon: #5c033b;
   --bg: #f7ecea;            /* тло за сторінкою */
   --surface: #fffaf9;       /* панелі, картки */
   --soft: #f4e3e0;          /* звичайні кнопки */
   --soft-hover: #ecd3cf;
   --line: #e6cfcb;          /* рамки й роздільники */
-  --text: #5c4347;          /* основний текст */
+  --text: #4e2f34;          /* основний текст */
   --muted: #9a7d81;         /* підписи */
-  --rose: #b07880;          /* активний інструмент */
-  --rose-deep: #9c6670;
+  --rose: #872d62;          /* активний інструмент */
+  --rose-deep: #e87ebc;
   --lilac-bg: #eee4f2;
   --lilac-text: #7a5e8c;
   --lilac: #9a86b4;
   --sage: #4d795b;          /* «Лише Pencil» */
-  --peach: #c99282;         /* «Pencil + Палець» */
+  --peach: #c982bb;         /* «Pencil + Палець» */
 }
 
 * {
@@ -152,7 +152,7 @@ body {
 .tool-btn.tool-active {
   background: linear-gradient(135deg, var(--rose) 0%, var(--rose-deep) 100%);
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(156, 102, 112, 0.3);
+  box-shadow: 0 2px 6px rgba(233, 136, 194, 0.3);
 }
 
 .color-picker {
