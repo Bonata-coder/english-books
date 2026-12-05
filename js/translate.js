@@ -197,7 +197,8 @@
   function header(title) {
     const head = el('div', 'tb-head');
     head.append(el('span', 'tb-word', title));
-    const x = el('button', 'tb-close ui-close', '✕');
+    const x = el('button', 'tb-close ui-close');
+    x.append(App.icon('x'));
     x.type = 'button';
     x.addEventListener('click', close);
     head.append(x);
@@ -231,7 +232,7 @@
           definition: r.dict ? r.dict.definition : '',
           translations: r.variants
         });
-        save.textContent = isNew ? '✓ Додано в словник' : '✓ Вже є — оновлено';
+        App.setIconText(save, 'check', isNew ? 'Додано в словник' : 'Вже є — оновлено');
         setTimeout(() => { if (bubble && bubble.contains(save)) close(); }, 1000);
       } catch (_) {
         save.disabled = false;

@@ -47,8 +47,7 @@
     $('page-input').value = String(page);
     if (!(await App.loadAnnotations())) return;
     if (App.toc.isOpen()) App.toc.render();
-    await App.viewer.render(state.fitMode ? { fit: true } : {});
-    $('viewer-scroll').scrollTop = 0;
+    await App.viewer.render(state.fitMode ? { fit: true } : { home: true });
   };
 
   // ---------- Зсув сторінок ----------
@@ -221,7 +220,7 @@
       item.className = `dd-item dd-book${b.id === state.currentBook ? ' dd-item-active' : ''}`;
       const check = document.createElement('span');
       check.className = 'dd-ico';
-      check.textContent = b.id === state.currentBook ? '✓' : '';
+      if (b.id === state.currentBook) check.append(App.icon('check'));
       const text = document.createElement('span');
       text.className = 'dd-grow';
       const name = document.createElement('span');
@@ -394,14 +393,14 @@
       const rename = document.createElement('button');
       rename.type = 'button';
       rename.className = 'lib-btn btn-outline';
-      rename.textContent = '✎';
+      rename.append(App.icon('square-pen'));
       rename.title = 'Перейменувати';
       rename.addEventListener('click', () => renameBook(b.id));
 
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'lib-btn btn-outline';
-      del.textContent = '🗑';
+      del.append(App.icon('trash-2'));
       del.title = 'Видалити книгу';
       del.addEventListener('click', () => deleteBook(b.id));
 
@@ -444,18 +443,20 @@
   // ---------- Інструменти ----------
 
   const TOOL_HINTS = {
-    pen: '✏️ Перо — пишіть і малюйте',
-    highlighter: '🖍️ Маркер — виділяйте текст; виділене слово перекладеться',
-    eraser: '🧽 Гумка — проведіть по запису, щоб стерти',
-    note: '📝 Нотатка — торкніться місця на сторінці',
-    pan: '✋ Рука — лише гортати сторінку, нічого не малюється'
+    pen: ['pencil', 'Перо — пишіть і малюйте'],
+    highlighter: ['highlighter', 'Маркер — виділяйте текст; виділене слово перекладеться'],
+    eraser: ['eraser', 'Гумка — проведіть по запису, щоб стерти'],
+    note: ['sticky-note', 'Нотатка — торкніться місця на сторінці'],
+    pan: ['hand', 'Рука — лише гортати сторінку, нічого не малюється']
   };
   let hintTimer = null;
 
   // Коротка підказка під панеллю
+  // text — рядок або [іконка, текст]
   App.hint = function (text) {
     const el = $('tool-hint');
-    el.textContent = text;
+    if (Array.isArray(text)) App.setIconText(el, text[0], text[1]);
+    else el.textContent = text;
     el.classList.add('tool-hint-show');
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => el.classList.remove('tool-hint-show'), 2200);
@@ -666,7 +667,7 @@
         // Не перемальовуємо, коли відкрита клавіатура (друкуємо нотатку)
         const a = document.activeElement;
         if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) return;
-        App.viewer.render(state.fitMode ? { fit: true } : {});
+        App.viewer.render(state.fitMode ? { fit: true } : { home: true });
       }, 200);
     });
 

@@ -3,6 +3,7 @@
 
 /* ---------- Пудрова палітра ---------- */
 :root {
+  --icon: #3c4a5c;
   --bg: #f7ecea;            /* тло за сторінкою */
   --surface: #fffaf9;       /* панелі, картки */
   --soft: #f4e3e0;          /* звичайні кнопки */
@@ -310,17 +311,25 @@ body {
   overflow: auto;
   touch-action: none;
   overscroll-behavior: contain;
-  padding: 16px;
-  display: flex;
-  align-items: flex-start;
+  position: relative;
+  /* ховаємо смуги прокрутки: сторінку рухають пальцем */
+  scrollbar-width: none;
+}
+#viewer-scroll::-webkit-scrollbar { display: none; }
+#empty-state { margin-left: auto; margin-right: auto; }
+
+/* Поле навколо сторінки. Раніше прокрутка була можлива лише тоді, коли сторінка
+   більша за екран, тож у режимі «По екрану» сторінка стояла приклеєна до верхньої
+   панелі й не рухалася. Тепер довкола неї є вільне місце (розмір рахує js/viewer.js),
+   і сторінку можна відсунути пальцем у будь-який бік. */
+.page-pad {
+  position: relative;
 }
 
-/* margin: auto замість justify-content: center — інакше при збільшенні
-   ліва частина сторінки обрізається і до неї не можна доскролити. */
 .page-stage {
-  position: relative;
-  margin: 0 auto;
-  flex-shrink: 0;
+  position: absolute;
+  left: 0;
+  top: 0;
   background: #ffffff;
   box-shadow: 0 10px 30px rgba(120, 72, 82, 0.16);
   transform-origin: 0 0;
@@ -553,6 +562,25 @@ body {
 }
 .toc-add:disabled { opacity: 0.5; }
 .toc-auto { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.toc-auto-toggle {
+  width: 100%;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lilac-text);
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid #e4d6ec;
+}
+.toc-auto-caret { transition: transform 0.2s; }
+.toc-auto-collapsed .toc-auto-caret { transform: rotate(-90deg); }
+.toc-auto-collapsed #toc-auto-body,
+.toc-auto-collapsed #toc-status { display: none; }
 .toc-auto button {
   min-height: 38px;
   padding: 4px 6px;
@@ -881,3 +909,26 @@ body {
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* ---------- Іконки ----------
+   Тонкі контурні іконки з заокругленими кінцями, колір — темний сіро-синій. */
+.ic {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: -0.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tb-btn .ic, .tool-btn .ic { width: 19px; height: 19px; color: var(--icon); }
+.tool-active .ic, .btn-active .ic { color: currentColor; }
+.zoom-btn .ic { width: 18px; height: 18px; }
+.dd-ico .ic { width: 17px; height: 17px; color: var(--icon); }
+.dd-danger .dd-ico .ic { color: currentColor; }
+.dd-caret .ic, .toc-auto-caret .ic { width: 14px; height: 14px; }
+.help-list b .ic { color: var(--icon); }
+.ui-close .ic { width: 17px; height: 17px; }

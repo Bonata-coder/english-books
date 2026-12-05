@@ -5,9 +5,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>English Study Workspace — iPad & Apple Pencil</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="css/styles.css?v=9" />
+  <link rel="stylesheet" href="css/styles.css?v=10" />
 </head>
 <body class="flex flex-col">
+  <!-- Іконки (контурні, у стилі Lucide — lucide.dev, ліцензія ISC). Використання: <svg class="ic"><use href="#i-назва"/></svg> -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-circle-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
+    <symbol id="i-highlighter" viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></symbol>
+    <symbol id="i-languages" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></symbol>
+    <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+    <symbol id="i-pen-tool" viewBox="0 0 24 24"><path d="m18 13-.654-4.736a4 4 0 0 0-2.756-3.266l-9.163-2.9a2 2 0 0 0-2.017.493l-.82.819a2 2 0 0 0-.492 2.017l2.9 9.163a4 4 0 0 0 3.266 2.756L13 18"/><path d="M18.648 12.352a1.205 1.205 0 0 1 1.704 0l1.296 1.296a1.205 1.205 0 0 1 0 1.704l-6.296 6.296a1.205 1.205 0 0 1-1.704 0l-1.296-1.296a1.205 1.205 0 0 1 0-1.704z"/><path d="m3 3 6.586 6.586"/><circle cx="11" cy="11" r="2"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></symbol>
+    <symbol id="i-square" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/></symbol>
+    <symbol id="i-square-pen" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></symbol>
+    <symbol id="i-sticky-note" viewBox="0 0 24 24"><path d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z"/><path d="M15 3v5a1 1 0 0 0 1 1h5"/></symbol>
+    <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-undo-2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  </svg>
 
   <!-- Верхня панель: ліворуч — книга й навігація, по центру — масштаб, праворуч — інструменти -->
   <header id="top-toolbar">
@@ -15,64 +47,64 @@
       <!-- Книги: перемикання, додавання, бібліотека і бекап -->
       <div class="dd" id="dd-book">
         <button id="btn-book" type="button" class="tb-btn btn-lilac" aria-haspopup="true">
-          <span aria-hidden="true">📚</span><span id="book-title" class="book-title">Книги</span><span class="dd-caret">▾</span><span class="cap cap-book">Книги</span>
+          <svg class="ic" aria-hidden="true"><use href="#i-library"/></svg><span id="book-title" class="book-title">Книги</span><span class="dd-caret"><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></span><span class="cap cap-book">Книги</span>
         </button>
         <div id="menu-book" class="dd-menu">
           <div class="dd-label">Мої книги</div>
           <div id="menu-book-list"></div>
           <div class="dd-sep"></div>
           <label class="dd-item cursor-pointer">
-            <span class="dd-ico">＋</span>Додати книгу (PDF)
+            <span class="dd-ico"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span>Додати книгу (PDF)
             <input id="add-book-menu" type="file" accept="application/pdf" multiple class="hidden" />
           </label>
-          <button id="btn-library" type="button" class="dd-item"><span class="dd-ico">⚙</span>Бібліотека і бекап…</button>
+          <button id="btn-library" type="button" class="dd-item"><span class="dd-ico"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span>Бібліотека і бекап…</button>
         </div>
       </div>
 
-      <button id="btn-toc" type="button" class="tb-btn btn-soft" title="Зміст"><span aria-hidden="true">☰</span><span class="lbl">Зміст</span></button>
-      <button id="btn-dict" type="button" class="tb-btn btn-soft" title="Словник і нотатки"><span aria-hidden="true">📖</span><span class="lbl">Словник</span></button>
+      <button id="btn-toc" type="button" class="tb-btn btn-soft" title="Зміст"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span class="lbl">Зміст</span></button>
+      <button id="btn-dict" type="button" class="tb-btn btn-soft" title="Словник і нотатки"><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg><span class="lbl">Словник</span></button>
 
       <div class="tb-group">
-        <button id="btn-prev" type="button" class="tb-btn btn-outline" title="Попередня сторінка" aria-label="Попередня сторінка">◀</button>
+        <button id="btn-prev" type="button" class="tb-btn btn-outline" title="Попередня сторінка" aria-label="Попередня сторінка"><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
         <input id="page-input" type="number" min="1" value="1" class="page-input ui-input" />
         <span id="page-total" class="text-xs ui-muted font-medium">/ 1</span>
-        <button id="btn-next" type="button" class="tb-btn btn-outline" title="Наступна сторінка">▶</button>
+        <button id="btn-next" type="button" class="tb-btn btn-outline" title="Наступна сторінка"><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
       </div>
     </div>
 
     <!-- Масштаб — по центру, бо ним користуються найчастіше -->
     <div class="tb-zone tb-center">
       <div class="tb-group zoom-group">
-        <button id="btn-zoom-out" type="button" class="tb-btn btn-outline zoom-btn" title="Зменшити">−</button>
+        <button id="btn-zoom-out" type="button" class="tb-btn btn-outline zoom-btn" title="Зменшити"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
         <span id="zoom-label" class="zoom-label">100%</span>
-        <button id="btn-zoom-in" type="button" class="tb-btn btn-outline zoom-btn" title="Збільшити">+</button>
-        <button id="btn-fit" type="button" class="tb-btn btn-soft" title="Вмістити сторінку в екран"><span aria-hidden="true">⤢</span><span class="lbl">По екрану</span><span class="cap">Екран</span></button>
+        <button id="btn-zoom-in" type="button" class="tb-btn btn-outline zoom-btn" title="Збільшити"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+        <button id="btn-fit" type="button" class="tb-btn btn-soft" title="Вмістити сторінку в екран"><svg class="ic" aria-hidden="true"><use href="#i-maximize"/></svg><span class="lbl">По екрану</span><span class="cap">Екран</span></button>
       </div>
     </div>
 
     <div class="tb-zone tb-right">
       <!-- Інструменти — одна компактна група -->
       <div class="tb-group tool-group">
-        <button data-tool="pen" type="button" class="tool-btn" title="Перо"><span aria-hidden="true">✏️</span><span class="lbl">Перо</span></button>
-        <button data-tool="highlighter" type="button" class="tool-btn" title="Маркер"><span aria-hidden="true">🖍️</span><span class="lbl">Маркер</span></button>
-        <button data-tool="eraser" type="button" class="tool-btn" title="Гумка"><span aria-hidden="true">🧽</span><span class="lbl">Гумка</span></button>
-        <button data-tool="note" type="button" class="tool-btn" title="Нотатка: торкніться місця на сторінці"><span aria-hidden="true">📝</span><span class="lbl">Нотатка</span></button>
-        <button data-tool="pan" type="button" class="tool-btn" title="Рука: гортати сторінку"><span aria-hidden="true">✋</span><span class="lbl">Рука</span></button>
+        <button data-tool="pen" type="button" class="tool-btn" title="Перо"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg><span class="lbl">Перо</span></button>
+        <button data-tool="highlighter" type="button" class="tool-btn" title="Маркер"><svg class="ic" aria-hidden="true"><use href="#i-highlighter"/></svg><span class="lbl">Маркер</span></button>
+        <button data-tool="eraser" type="button" class="tool-btn" title="Гумка"><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg><span class="lbl">Гумка</span></button>
+        <button data-tool="note" type="button" class="tool-btn" title="Нотатка: торкніться місця на сторінці"><svg class="ic" aria-hidden="true"><use href="#i-sticky-note"/></svg><span class="lbl">Нотатка</span></button>
+        <button data-tool="pan" type="button" class="tool-btn" title="Рука: гортати сторінку"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span class="lbl">Рука</span></button>
       </div>
 
       <input id="color-picker" type="color" value="#1d4ed8" class="color-picker" title="Колір пера" />
 
-      <button id="btn-undo" type="button" class="tb-btn btn-outline font-bold" title="Скасувати останню дію"><span aria-hidden="true">↶</span><span class="cap">Назад</span></button>
+      <button id="btn-undo" type="button" class="tb-btn btn-outline font-bold" title="Скасувати останню дію"><svg class="ic" aria-hidden="true"><use href="#i-undo-2"/></svg><span class="cap">Назад</span></button>
 
       <!-- Рідше потрібне — у меню «Ще» -->
       <div class="dd" id="dd-more">
-        <button id="btn-more" type="button" class="tb-btn btn-soft" title="Інші налаштування" aria-haspopup="true"><span aria-hidden="true">⋯</span><span class="cap">Ще</span></button>
+        <button id="btn-more" type="button" class="tb-btn btn-soft" title="Інші налаштування" aria-haspopup="true"><svg class="ic" aria-hidden="true"><use href="#i-ellipsis"/></svg><span class="cap">Ще</span></button>
         <div id="menu-more" class="dd-menu dd-menu-right">
-          <button id="btn-translate" type="button" class="dd-item"><span class="dd-ico">🔤</span><span class="dd-grow">Переклад маркером</span><span class="dd-switch"></span></button>
-          <button id="btn-pencil-only" type="button" class="dd-item"><span class="dd-ico">🖊️</span><span class="dd-grow">Малювати лише Pencil</span><span class="dd-switch"></span></button>
+          <button id="btn-translate" type="button" class="dd-item"><span class="dd-ico"><svg class="ic" aria-hidden="true"><use href="#i-languages"/></svg></span><span class="dd-grow">Переклад маркером</span><span class="dd-switch"></span></button>
+          <button id="btn-pencil-only" type="button" class="dd-item"><span class="dd-ico"><svg class="ic" aria-hidden="true"><use href="#i-pen-tool"/></svg></span><span class="dd-grow">Малювати лише Pencil</span><span class="dd-switch"></span></button>
           <div class="dd-sep"></div>
-          <button id="btn-help" type="button" class="dd-item"><span class="dd-ico">？</span>Що означають значки</button>
-          <button id="btn-clear-page" type="button" class="dd-item dd-danger"><span class="dd-ico">🗑</span>Стерти записи на сторінці</button>
+          <button id="btn-help" type="button" class="dd-item"><span class="dd-ico"><svg class="ic" aria-hidden="true"><use href="#i-circle-help"/></svg></span>Що означають значки</button>
+          <button id="btn-clear-page" type="button" class="dd-item dd-danger"><span class="dd-ico"><svg class="ic" aria-hidden="true"><use href="#i-trash-2"/></svg></span>Стерти записи на сторінці</button>
         </div>
       </div>
     </div>
@@ -86,17 +118,21 @@
       <div class="p-3 toc-head space-y-2">
         <div class="flex items-center justify-between">
           <h2 class="font-bold toc-title toc-h">Зміст книги</h2>
-          <button id="btn-close-toc" type="button" class="ui-close px-2 py-0.5">✕</button>
+          <button id="btn-close-toc" type="button" class="ui-close px-2 py-0.5"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
-        <button id="toc-add" type="button" class="toc-add btn-rose-grad">＋ Додати розділ: стор. <span id="toc-add-page">1</span></button>
-        <div class="toc-auto">
-          <button id="toc-auto" type="button" class="btn-lilac" title="Пройти всі сторінки: для кожної — перша вправа або заголовок">✨ Сканувати книгу</button>
-          <button id="toc-ocr" type="button" class="btn-lilac" title="Відкрийте сторінку «Зміст» книги і натисніть">📷 Зчитати надрукований зміст</button>
+        <button id="toc-add" type="button" class="toc-add btn-rose-grad"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> Додати розділ: стор. <span id="toc-add-page">1</span></button>
+        <!-- Сканування і зчитування змісту — згортається, щоб не займало місце -->
+        <button id="toc-auto-toggle" type="button" class="toc-auto-toggle" aria-expanded="true" aria-controls="toc-auto-body">
+          <span><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg> Автозміст: сканування</span><span class="toc-auto-caret" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+        </button>
+        <div id="toc-auto-body" class="toc-auto">
+          <button id="toc-auto" type="button" class="btn-lilac" title="Пройти всі сторінки: для кожної — перша вправа або заголовок"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg> Сканувати книгу</button>
+          <button id="toc-ocr" type="button" class="btn-lilac" title="Відкрийте сторінку «Зміст» книги і натисніть"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg> Зчитати надрукований зміст</button>
         </div>
         <div id="toc-progress" class="toc-progress hidden">
           <div class="toc-progress-top">
             <span id="toc-progress-pct" class="toc-progress-pct">0%</span>
-            <button id="toc-stop" type="button" class="toc-stop">■ Зупинити</button>
+            <button id="toc-stop" type="button" class="toc-stop"><svg class="ic" aria-hidden="true"><use href="#i-square"/></svg> Зупинити</button>
           </div>
           <div class="toc-bar"><div id="toc-bar-fill" class="toc-bar-fill"></div></div>
           <div id="toc-progress-text" class="toc-progress-text"></div>
@@ -109,7 +145,7 @@
       <details class="toc-offset">
         <summary>Номери сторінок не збігаються з книгою?</summary>
         <p>Якщо на сторінці надруковано «7», а вгорі показано іншу цифру, вкажіть різницю. Наприклад, у PDF є 4 сторінки обкладинки перед сторінкою 1 — впишіть 4.</p>
-        <button id="toc-calibrate" type="button" class="toc-calibrate btn-outline">📍 Номер, надрукований на цій сторінці…</button>
+        <button id="toc-calibrate" type="button" class="toc-calibrate btn-outline"><svg class="ic" aria-hidden="true"><use href="#i-map-pin"/></svg> Номер, надрукований на цій сторінці…</button>
         <label class="flex items-center justify-between gap-2">
           <span>Або вкажіть зсув:</span>
           <input id="offset-input" type="number" value="0" class="w-20 px-1.5 py-1 rounded ui-input text-center font-semibold" />
@@ -130,18 +166,21 @@
             <input id="upload-current" type="file" accept="application/pdf" class="hidden" />
           </label>
           <label class="px-4 py-2.5 rounded-xl btn-lilac-grad text-sm font-medium cursor-pointer">
-            ＋ Додати нову книгу
+            <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> Додати нову книгу
             <input id="upload-new" type="file" accept="application/pdf" multiple class="hidden" />
           </label>
         </div>
         <p id="storage-status" class="text-xs ui-muted mt-4"></p>
       </div>
 
-      <div id="page-stage" class="page-stage hidden">
-        <canvas id="pdf-canvas"></canvas>
-        <canvas id="ink-canvas" class="ink-canvas"></canvas>
-        <canvas id="live-canvas" class="live-canvas"></canvas>
-        <div id="notes-layer" class="absolute inset-0 pointer-events-none"></div>
+      <!-- Поле навколо сторінки: дає змогу вільно рухати сторінку пальцем у будь-який бік -->
+      <div id="page-pad" class="page-pad hidden">
+        <div id="page-stage" class="page-stage hidden">
+          <canvas id="pdf-canvas"></canvas>
+          <canvas id="ink-canvas" class="ink-canvas"></canvas>
+          <canvas id="live-canvas" class="live-canvas"></canvas>
+          <div id="notes-layer" class="absolute inset-0 pointer-events-none"></div>
+        </div>
       </div>
     </main>
 
@@ -150,7 +189,7 @@
       <div class="p-3 toc-head space-y-2">
         <div class="flex items-center justify-between">
           <h2 class="font-bold text-sm toc-title">Мій словник</h2>
-          <button id="btn-close-dict" type="button" class="ui-close text-sm px-2 py-0.5">✕</button>
+          <button id="btn-close-dict" type="button" class="ui-close text-sm px-2 py-0.5"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
         <div class="flex gap-1">
           <button id="dict-tab-words" type="button" class="dict-tab dict-tab-active">Слова</button>
@@ -167,11 +206,11 @@
     <div class="modal-card rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-base">Бібліотека і резервна копія</h3>
-        <button id="btn-close-modal" type="button" class="ui-close px-2">✕</button>
+        <button id="btn-close-modal" type="button" class="ui-close px-2"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <div id="library-list" class="space-y-2 text-sm max-h-[50vh] overflow-y-auto"></div>
       <label class="block w-full text-center px-3 py-2 rounded-xl btn-lilac-grad text-sm font-medium cursor-pointer">
-        ＋ Додати книгу (можна кілька PDF одразу)
+        <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> Додати книгу (можна кілька PDF одразу)
         <input id="add-book-modal" type="file" accept="application/pdf" multiple class="hidden" />
       </label>
       <div class="flex flex-wrap gap-2 pt-2 modal-foot">
@@ -189,39 +228,39 @@
     <div class="modal-card rounded-2xl max-w-md w-full p-5 shadow-xl help-card">
       <div class="flex items-center justify-between mb-3">
         <h3 class="font-bold text-base">Що означають значки</h3>
-        <button id="btn-close-help" type="button" class="ui-close px-2">✕</button>
+        <button id="btn-close-help" type="button" class="ui-close px-2"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <div class="help-list">
-        <div><b>📚 Книги</b><span>вибрати книгу, додати нову, бібліотека і резервна копія</span></div>
-        <div><b>☰ Зміст</b><span>розділи книги; свої розділи додаються кнопкою «＋ Додати розділ»</span></div>
-        <div><b>📖 Словник</b><span>збережені слова і всі нотатки — торкніться нотатки, щоб перейти до неї</span></div>
-        <div><b>◀ 7 ▶</b><span>гортати сторінки або вписати номер</span></div>
-        <div><b>− 124% +</b><span>зменшити / збільшити сторінку</span></div>
-        <div><b>⤢ Екран</b><span>вмістити всю сторінку в екран</span></div>
-        <div><b>✏️ Перо</b><span>писати й малювати</span></div>
-        <div><b>🖍️ Маркер</b><span>виділяти; якщо ввімкнено переклад — виділене слово перекладеться</span></div>
-        <div><b>🧽 Гумка</b><span>стерти записи пером чи маркером</span></div>
-        <div><b>📝 Нотатка</b><span>торкніться місця на сторінці — там з'явиться мітка з вашим текстом</span></div>
-        <div><b>✋ Рука</b><span>лише гортати й рухати сторінку — нічого не малюється, навіть Pencil-ом</span></div>
-        <div><b>🟦 Колір</b><span>колір пера й маркера</span></div>
-        <div><b>↶ Назад</b><span>скасувати останній штрих або стирання</span></div>
-        <div><b>⋯ Ще</b><span>переклад, режим «лише Pencil», очищення сторінки</span></div>
+        <div><b><svg class="ic" aria-hidden="true"><use href="#i-library"/></svg> Книги</b><span>вибрати книгу, додати нову, бібліотека і резервна копія</span></div>
+        <div><b><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg> Зміст</b><span>розділи книги; свої розділи додаються кнопкою «<svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> Додати розділ»</span></div>
+        <div><b><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg> Словник</b><span>збережені слова і всі нотатки — торкніться нотатки, щоб перейти до неї</span></div>
+        <div><b><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg> 7 <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></b><span>гортати сторінки або вписати номер</span></div>
+        <div><b><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg> 124% <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></b><span>зменшити / збільшити сторінку</span></div>
+        <div><b><svg class="ic" aria-hidden="true"><use href="#i-maximize"/></svg> Екран</b><span>вмістити всю сторінку в екран</span></div>
+        <div><b><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg> Перо</b><span>писати й малювати</span></div>
+        <div><b><svg class="ic" aria-hidden="true"><use href="#i-highlighter"/></svg> Маркер</b><span>виділяти; якщо ввімкнено переклад — виділене слово перекладеться</span></div>
+        <div><b><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg> Гумка</b><span>стерти записи пером чи маркером</span></div>
+        <div><b><svg class="ic" aria-hidden="true"><use href="#i-sticky-note"/></svg> Нотатка</b><span>торкніться місця на сторінці — там з'явиться мітка з вашим текстом</span></div>
+        <div><b><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg> Рука</b><span>лише гортати й рухати сторінку — нічого не малюється, навіть Pencil-ом</span></div>
+        <div><b><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg> Колір</b><span>колір пера й маркера</span></div>
+        <div><b><svg class="ic" aria-hidden="true"><use href="#i-undo-2"/></svg> Назад</b><span>скасувати останній штрих або стирання</span></div>
+        <div><b><svg class="ic" aria-hidden="true"><use href="#i-ellipsis"/></svg> Ще</b><span>переклад, режим «лише Pencil», очищення сторінки</span></div>
       </div>
     </div>
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="js/config.js?v=9"></script>
-  <script src="js/state.js?v=9"></script>
-  <script src="js/storage.js?v=9"></script>
-  <script src="js/ink.js?v=9"></script>
-  <script src="js/notes.js?v=9"></script>
-  <script src="js/viewer.js?v=9"></script>
-  <script src="js/gestures.js?v=9"></script>
-  <script src="js/toc.js?v=9"></script>
-  <script src="js/translate.js?v=9"></script>
-  <script src="js/autotoc.js?v=9"></script>
-  <script src="js/dictionary.js?v=9"></script>
-  <script src="js/app.js?v=9"></script>
+  <script src="js/config.js?v=10"></script>
+  <script src="js/state.js?v=10"></script>
+  <script src="js/storage.js?v=10"></script>
+  <script src="js/ink.js?v=10"></script>
+  <script src="js/notes.js?v=10"></script>
+  <script src="js/viewer.js?v=10"></script>
+  <script src="js/gestures.js?v=10"></script>
+  <script src="js/toc.js?v=10"></script>
+  <script src="js/translate.js?v=10"></script>
+  <script src="js/autotoc.js?v=10"></script>
+  <script src="js/dictionary.js?v=10"></script>
+  <script src="js/app.js?v=10"></script>
 </body>
 </html>

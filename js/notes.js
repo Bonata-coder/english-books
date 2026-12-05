@@ -85,7 +85,7 @@
     pin.style.left = `${n.x * 100}%`;
     pin.style.top = `${n.y * 100}%`;
     pin.title = preview(n.text) || 'Порожня нотатка';
-    pin.innerHTML = `<span aria-hidden="true">📝</span><span class="note-pin-num">${index + 1}</span>`;
+    pin.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-sticky-note"/></svg><span class="note-pin-num">${index + 1}</span>`;
     pin.addEventListener('pointerdown', (e) => e.stopPropagation());
     pin.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -107,7 +107,7 @@
     const x = document.createElement('button');
     x.type = 'button';
     x.className = 'ui-close note-x';
-    x.textContent = '✕';
+    x.append(App.icon('x'));
     x.title = 'Закрити (текст збережеться)';
     x.addEventListener('click', (ev) => { ev.stopPropagation(); close(); });
     header.append(title, x);

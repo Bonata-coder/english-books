@@ -111,7 +111,8 @@
 
   function pageLink(book, page, noteId) {
     if (!App.getBook(book)) return el('span', 'dict-link dict-link-off', `${shortTitle(book)} · стор. ${page}`);
-    const link = el('button', 'dict-link', `${noteId ? '📍 ' : ''}${shortTitle(book)} · стор. ${page}`);
+    const link = el('button', 'dict-link', `${shortTitle(book)} · стор. ${page}`);
+    if (noteId) link.prepend(App.icon('map-pin'), ' ');
     link.type = 'button';
     link.addEventListener('click', (e) => { e.stopPropagation(); goTo(book, page, noteId); });
     return link;
@@ -157,7 +158,8 @@
         const head = el('div');
         head.append(el('span', 'dict-word', w.word));
         if (w.phonetic) head.append(el('span', 'dict-phon', ` ${w.phonetic}`));
-        const del = el('button', 'ui-close dict-del', '✕');
+        const del = el('button', 'ui-close dict-del');
+        del.append(App.icon('x'));
         del.type = 'button';
         del.title = 'Видалити зі словника';
         del.addEventListener('click', () => {
@@ -173,7 +175,7 @@
     } else {
       const items = data.filter((n) => !q || n.text.toLowerCase().includes(q));
       if (!items.length) {
-        return empty(q ? 'Нічого не знайдено.' : 'Нотаток ще немає. Оберіть інструмент 📝 «Нотатка» і торкніться потрібного місця на сторінці.');
+        return empty(q ? 'Нічого не знайдено.' : 'Нотаток ще немає. Оберіть інструмент «Нотатка» і торкніться потрібного місця на сторінці.');
       }
       list.innerHTML = '';
       for (const n of items) {

@@ -19,6 +19,22 @@
     list = document.getElementById('toc-list');
     search = document.getElementById('toc-search');
     note = document.getElementById('toc-note');
+    document.getElementById('toc-auto-toggle').addEventListener('click', () => {
+      state.tocAutoCollapsed = !state.tocAutoCollapsed;
+      applyAutoCollapsed();
+      App.saveSettings();
+    });
+    applyAutoCollapsed();
+  }
+
+  // Згорнути / розгорнути блок «Сканувати книгу» і «Зчитати надрукований зміст».
+  // Смужка прогресу сканування лишається видимою, навіть коли блок згорнуто.
+  function applyAutoCollapsed() {
+    const collapsed = !!state.tocAutoCollapsed;
+    drawer.classList.toggle('toc-auto-collapsed', collapsed);
+    const btn = document.getElementById('toc-auto-toggle');
+    btn.setAttribute('aria-expanded', String(!collapsed));
+    btn.title = collapsed ? 'Показати сканування' : 'Сховати сканування';
   }
 
   async function resolvePage(doc, dest) {
@@ -158,13 +174,13 @@
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.className = 'toc-act';
-      edit.textContent = '✎';
+      edit.append(App.icon('square-pen'));
       edit.title = 'Перейменувати';
       edit.addEventListener('click', () => renameItem(item));
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'toc-act';
-      del.textContent = '✕';
+      del.append(App.icon('x'));
       del.title = 'Прибрати зі змісту';
       del.addEventListener('click', () => deleteItem(item));
       row.append(edit, del);
@@ -216,9 +232,9 @@
         empty.textContent = 'Нічого не знайдено.';
       } else {
         empty.innerHTML = '<b>У цьому PDF немає вбудованого змісту</b> (так буває зі сканованими книгами).<br><br>'
-          + '<b>✨ Сканувати книгу</b> — застосунок пройде всі сторінки й для кожної додасть у зміст першу вправу (або заголовок).<br>'
-          + '<b>📷 Зчитати надрукований зміст</b> — відкрийте сторінку «Зміст» книги і натисніть.<br>'
-          + '<b>＋ Додати розділ</b> — додати поточну сторінку вручну.';
+          + '<b><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg> Сканувати книгу</b> — застосунок пройде всі сторінки й для кожної додасть у зміст першу вправу (або заголовок).<br>'
+          + '<b><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg> Зчитати надрукований зміст</b> — відкрийте сторінку «Зміст» книги і натисніть.<br>'
+          + '<b><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> Додати розділ</b> — додати поточну сторінку вручну.';
       }
       list.appendChild(empty);
     }

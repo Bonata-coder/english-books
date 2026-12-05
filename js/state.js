@@ -20,6 +20,7 @@
     penColor: saved.penColor || '#1d4ed8',
     pencilOnly: saved.pencilOnly !== false,
     translateOn: saved.translateOn !== false,
+    tocAutoCollapsed: !!saved.tocAutoCollapsed,
     tool: 'pen',
     scale: 1,
     fitMode: true,
@@ -39,9 +40,28 @@
         offsets: state.offsets,
         penColor: state.penColor,
         pencilOnly: state.pencilOnly,
-        translateOn: state.translateOn
+        translateOn: state.translateOn,
+        tocAutoCollapsed: state.tocAutoCollapsed
       }));
     } catch (_) { /* приватний режим — просто не зберігаємо */ }
+  };
+
+  // Іконка зі спрайта в index.html: App.icon('pencil') → <svg class="ic"><use href="#i-pencil"/></svg>
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  App.icon = function (name) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'ic');
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(SVG_NS, 'use');
+    use.setAttribute('href', `#i-${name}`);
+    svg.appendChild(use);
+    return svg;
+  };
+  // Кнопка/елемент: іконка + (необов'язково) текст
+  App.setIconText = function (node, name, text) {
+    node.replaceChildren(App.icon(name));
+    if (text) node.append(` ${text}`);
+    return node;
   };
 
   App.clamp = (v, min, max) => Math.max(min, Math.min(max, v));
