@@ -1,5 +1,5 @@
 // Переклад слів, виділених маркером.
-// 1) Беремо текстовий шар сторінки PDF (де стоїть кожне слово).
+// 1) Беремо текстовий шар сторінки PDF (де стоїть кожне слово); у сканованих PDF — розпізнаємо сторінку (OCR).
 // 2) Дивимось, які слова «накрив» штрих маркера.
 // 3) Показуємо бульбашку: переклад (MyMemory), для одного слова — ще транскрипцію і тлумачення (dictionaryapi.dev).
 (function (App) {
@@ -9,50 +9,68 @@
   const MAX_WORDS = 8;
   const MIN_COVERAGE = 0.45;     // яку частку слова має перекрити маркер
 
-  const wordCache = new Map();   // "book:pdfPage" -> [{text, x0, x1, top, bottom}] (у частках сторінки 0..1)
+  const wordCache = new Map();   // "book:pdfPage" -> Promise<[{text, x0, x1, top, bottom}]> (у частках сторінки 0..1)
   const resultCache = new Map(); // текст -> результат перекладу
   let bubble = null;
   let requestSeq = 0;
-  let warnedNoText = false;
 
   // ---------- Слова на сторінці ----------
 
-  async function getWords() {
-    const doc = App.currentDoc();
-    if (!doc) return [];
-    const pdfPage = App.currentPdfPageNum();
-    const key = `${state.currentBook}:${pdfPage}`;
-    if (wordCache.has(key)) return wordCache.get(key);
+  // Ділимо фразу на окремі англійські слова; ширину рахуємо пропорційно до кількості літер
+  function splitWords(str, x0, x1, top, bottom, out) {
+    const charW = (x1 - x0) / str.length;
+    const re = /[A-Za-zÀ-ÿ'’-]+/g;
+    let m;
+    while ((m = re.exec(str))) {
+      out.push({ text: m[0], x0: x0 + m.index * charW, x1: x0 + (m.index + m[0].length) * charW, top, bottom });
+    }
+  }
 
+  // Слова з текстового шару PDF
+  async function textLayerWords(doc, pdfPage) {
     const page = await doc.getPage(pdfPage);
     const vp = page.getViewport({ scale: 1 });
     const content = await page.getTextContent();
     const words = [];
-
     for (const item of content.items) {
       const str = item.str || '';
       if (!str.trim()) continue;
       const tx = pdfjsLib.Util.transform(vp.transform, item.transform);
       const fontSize = Math.hypot(tx[2], tx[3]);
       if (!fontSize) continue;
-      const x = tx[4];
-      const baseline = tx[5];
-      const width = item.width * vp.scale;
-      const charW = width / str.length;
-      const top = (baseline - fontSize * 0.85) / vp.height;
-      const bottom = (baseline + fontSize * 0.25) / vp.height;
-
-      // Ділимо рядок тексту на окремі слова (ширину рахуємо пропорційно до кількості літер)
-      const re = /[A-Za-zÀ-ÿ'’-]+/g;
-      let m;
-      while ((m = re.exec(str))) {
-        const x0 = (x + m.index * charW) / vp.width;
-        const x1 = (x + (m.index + m[0].length) * charW) / vp.width;
-        words.push({ text: m[0], x0, x1, top, bottom });
-      }
+      const x = tx[4] / vp.width;
+      const width = (item.width * vp.scale) / vp.width;
+      const top = (tx[5] - fontSize * 0.85) / vp.height;
+      const bottom = (tx[5] + fontSize * 0.25) / vp.height;
+      splitWords(str, x, x + width, top, bottom, words);
     }
-    wordCache.set(key, words);
     return words;
+  }
+
+  // Слова сторінки. Якщо текстового шару немає (сканований PDF) — розпізнаємо сторінку (OCR).
+  // onOcr викликається, коли починається розпізнавання, — щоб показати «Розпізнаю…».
+  async function getWords(onOcr) {
+    const doc = App.currentDoc();
+    if (!doc) return [];
+    const pdfPage = App.currentPdfPageNum();
+    const key = `${state.currentBook}:${pdfPage}`;
+    if (wordCache.has(key)) return wordCache.get(key);
+
+    const job = (async () => {
+      const words = await textLayerWords(doc, pdfPage);
+      if (words.length || !App.autoToc || !App.autoToc.ocrWords) return words;
+      if (onOcr) onOcr();
+      const out = [];
+      for (const w of await App.autoToc.ocrWords(doc, pdfPage)) splitWords(w.text, w.x0, w.x1, w.top, w.bottom, out);
+      return out;
+    })();
+    wordCache.set(key, job); // друге виділення під час розпізнавання чекає на той самий результат
+    try {
+      return await job;
+    } catch (err) {
+      wordCache.delete(key); // не вдалося (немає інтернету) — наступного разу спробуємо знову
+      throw err;
+    }
   }
 
   // Точки штриха через кожні ~2 пікселі, щоб не пропустити слова між подіями пера
@@ -252,17 +270,22 @@
 
     let words;
     try {
-      words = await getWords();
-    } catch (_) {
-      words = [];
+      words = await getWords(() => {
+        if (seq === requestSeq) showMessage(anchor, 'Переклад', 'Сторінка відсканована — розпізнаю текст… Перший раз завантажується модуль розпізнавання, це може тривати до хвилини.');
+      });
+    } catch (err) {
+      if (seq !== requestSeq) return;
+      showMessage(anchor, 'Переклад', err && err.busy ? err.message : 'Не вдалося розпізнати текст сторінки. Перевірте інтернет і спробуйте ще раз.');
+      return;
     }
     if (seq !== requestSeq) return;
 
     const picked = wordsUnderStroke(words, stroke);
     if (!picked.length) {
-      if (!words.length && !warnedNoText) {
-        warnedNoText = true;
-        showMessage(anchor, 'Переклад', 'На цій сторінці немає тексту, який можна прочитати (схоже, PDF відсканований). Переклад працює лише з текстовими PDF.');
+      if (!words.length) {
+        showMessage(anchor, 'Переклад', 'На цій сторінці не вдалося прочитати англійські слова.');
+      } else {
+        removeBubble(); // маркер пройшов повз слова — прибираємо «Розпізнаю…»
       }
       return;
     }

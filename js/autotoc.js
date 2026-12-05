@@ -517,6 +517,7 @@
     const doc = App.currentDoc();
     if (!doc) { alert('Спершу завантажте PDF цієї книги.'); return; }
     busy = true;
+    clearTimeout(idleTimer);
     App.toc.setBusy(true);
     try {
       await fn(doc);
@@ -527,6 +528,40 @@
       await freeWorker();
       busy = false;
       App.toc.setBusy(false);
+    }
+  }
+
+  // ---------- Слова сканованої сторінки (для перекладу маркером) ----------
+  // Розпізнаємо всю сторінку один раз і повертаємо слова з положенням у частках сторінки (0..1).
+  // Модуль розпізнавання тримаємо ще 3 хвилини — щоб наступні сторінки розпізнавались швидше.
+  let idleTimer = null;
+  async function ocrWords(doc, pdfPageNum) {
+    if (busy) {
+      const err = new Error('Зараз триває сканування змісту. Спробуйте переклад, коли воно завершиться.');
+      err.busy = true;
+      throw err;
+    }
+    busy = true;
+    clearTimeout(idleTimer);
+    try {
+      const w = await getWorker();
+      await w.setParameters({ tessedit_pageseg_mode: '3', tessedit_char_whitelist: '' });
+      const canvas = await renderCanvas(doc, pdfPageNum, 2000);
+      const { data } = await w.recognize(canvas);
+      const W = canvas.width;
+      const H = canvas.height;
+      return (data.words || [])
+        .filter((x) => x.text && x.text.trim() && x.confidence >= 35)
+        .map((x) => ({
+          text: x.text.trim(),
+          x0: x.bbox.x0 / W,
+          x1: x.bbox.x1 / W,
+          top: x.bbox.y0 / H,
+          bottom: x.bbox.y1 / H
+        }));
+    } finally {
+      busy = false;
+      idleTimer = setTimeout(() => { if (!busy) freeWorker(); }, 180000);
     }
   }
 
@@ -573,5 +608,5 @@
     });
   }
 
-  App.autoToc = { auto, stop, fromCurrentPage, isBusy: () => busy, _analysePage: analysePage, _buildEntries: buildEntries, _parseEntries: parseEntries, _voteOffset: voteOffset };
+  App.autoToc = { auto, stop, fromCurrentPage, ocrWords, isBusy: () => busy, _analysePage: analysePage, _buildEntries: buildEntries, _parseEntries: parseEntries, _voteOffset: voteOffset };
 })(window.App);
