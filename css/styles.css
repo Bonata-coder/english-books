@@ -6,19 +6,19 @@
   --icon: #600b41;
   --bg: #f7ecea;            /* тло за сторінкою */
   --surface: #fffaf9;       /* панелі, картки */
-  --soft: #ddbfd5;          /* звичайні кнопки */
-  --soft-hover: #eccfe2;
-  --line: #e6cbdb;          /* рамки й роздільники */
+  --soft: #f4e3e0;          /* звичайні кнопки */
+  --soft-hover: #ecd3cf;
+  --line: #e6cfcb;          /* рамки й роздільники */
   --text: #4e2f4d;          /* основний текст */
-  --muted: #9a7d90;         /* підписи */
+  --muted: #9a7d81;         /* підписи */
   --rose: #872d62;          /* активний інструмент */
   --rose-deep: #e87ebc;
-  --lilac-bg: #e8d4ef;
+  --lilac-bg: #eee4f2;
   --lilac-text: #7a5e8c;
   --lilac: #9a86b4;
   --sage: #4d795b;          /* «Лише Pencil» */
   --peach: #c982bb;         /* «Pencil + Палець» */
-  --danger: #b03a83;        /* «Стерти», «Видалити», «Зупинити» */
+  --danger: #b03a52;        /* «Стерти», «Видалити», «Зупинити» */
 
   /* Похідні відтінки — рахуються з кольорів вище, вручну міняти не треба */
   --lilac-line: color-mix(in srgb, var(--lilac) 30%, white);      /* рамки бузкових блоків */
@@ -939,3 +939,26 @@ body {
 .dd-caret .ic, .toc-auto-caret .ic { width: 14px; height: 14px; }
 .help-list b .ic { color: var(--icon); }
 .ui-close .ic { width: 17px; height: 17px; }
+
+/* ---------- Товщина лінії ---------- */
+.width-btn { min-width: 34px; padding: 0 6px; }
+.width-dot { display: block; border-radius: 999px; flex-shrink: 0; }
+.width-menu { min-width: 270px; padding: 10px 12px; }
+.width-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.width-name { width: 56px; font-size: 13.5px; font-weight: 600; }
+.width-row input[type=range] { flex: 1; accent-color: var(--rose-deep); height: 28px; }
+.width-val { width: 30px; text-align: right; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.width-preview {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+}
+.width-preview span { display: block; width: 100%; border-radius: 999px; }
+@media (max-width: 900px) {
+  .width-btn { min-width: 30px; padding: 0 4px; }
+}

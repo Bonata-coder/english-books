@@ -440,6 +440,44 @@
     });
   }
 
+  // ---------- Товщина пера і маркера ----------
+
+  function updateWidthUI() {
+    $('pen-width').value = state.penWidth;
+    $('hl-width').value = state.hlWidth;
+    $('pen-width-val').textContent = state.penWidth;
+    $('hl-width-val').textContent = state.hlWidth;
+    // Кружечок на кнопці: товщина й колір поточного інструмента
+    const hl = state.tool === 'highlighter';
+    const w = hl ? state.hlWidth : state.penWidth;
+    const dot = $('width-dot');
+    const size = Math.max(4, Math.min(22, hl ? w * 0.6 : w * 1.6));
+    dot.style.width = dot.style.height = `${size}px`;
+    dot.style.background = state.penColor;
+    dot.style.opacity = hl ? 0.45 : 1;
+    // Зразок лінії в меню
+    const line = $('width-preview-line');
+    line.style.height = `${w}px`;
+    line.style.background = state.penColor;
+    line.style.opacity = hl ? 0.35 : 1;
+  }
+
+  function setupWidth() {
+    $('pen-width').addEventListener('input', (e) => {
+      state.penWidth = Number(e.target.value);
+      if (state.tool === 'highlighter') App.selectTool('pen');
+      updateWidthUI();
+    });
+    $('hl-width').addEventListener('input', (e) => {
+      state.hlWidth = Number(e.target.value);
+      if (state.tool !== 'highlighter') App.selectTool('highlighter');
+      updateWidthUI();
+    });
+    $('pen-width').addEventListener('change', App.saveSettings);
+    $('hl-width').addEventListener('change', App.saveSettings);
+  }
+  App.updateWidthUI = updateWidthUI;
+
   // ---------- Інструменти ----------
 
   const TOOL_HINTS = {
@@ -470,6 +508,7 @@
     });
     // «Рука»: полотно не перехоплює дотики, будь-що (і Pencil теж) гортає сторінку
     $('ink-canvas').style.pointerEvents = tool === 'pan' ? 'none' : 'auto';
+    updateWidthUI();
   };
 
   function updatePencilButton() {
@@ -568,9 +607,13 @@
   function bindUI() {
     setupDropdown('dd-book');
     setupDropdown('dd-more');
+    setupDropdown('dd-width');
+    setupWidth();
+    // capture: true — меню закривається й тоді, коли торкаються сторінки
+    // (перо зупиняє подію, і звичайний обробник її не отримував)
     document.addEventListener('pointerdown', (e) => {
       if (!e.target.closest('.dd')) closeMenus();
-    });
+    }, true);
 
     $('btn-prev').addEventListener('click', () => App.goToPage(App.currentPage() - 1));
     $('btn-next').addEventListener('click', () => App.goToPage(App.currentPage() + 1));
@@ -582,6 +625,7 @@
 
     $('color-picker').addEventListener('input', (e) => {
       state.penColor = e.target.value;
+      updateWidthUI();
       App.saveSettings();
     });
 

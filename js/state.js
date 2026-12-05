@@ -18,6 +18,8 @@
     pages: Object.assign({}, saved.pages),
     offsets: Object.assign({}, saved.offsets),
     penColor: saved.penColor || '#1d4ed8',
+    penWidth: saved.penWidth || 2.5,
+    hlWidth: saved.hlWidth || 16,
     pencilOnly: saved.pencilOnly !== false,
     translateOn: saved.translateOn !== false,
     tocAutoCollapsed: !!saved.tocAutoCollapsed,
@@ -39,6 +41,8 @@
         pages: state.pages,
         offsets: state.offsets,
         penColor: state.penColor,
+        penWidth: state.penWidth,
+        hlWidth: state.hlWidth,
         pencilOnly: state.pencilOnly,
         translateOn: state.translateOn,
         tocAutoCollapsed: state.tocAutoCollapsed

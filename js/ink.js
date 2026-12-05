@@ -211,7 +211,9 @@
       return;
     }
 
-    const baseWidth = state.tool === 'highlighter' ? HIGHLIGHTER_WIDTH : PEN_WIDTH;
+    const baseWidth = state.tool === 'highlighter'
+      ? (state.hlWidth || HIGHLIGHTER_WIDTH)
+      : (state.penWidth || PEN_WIDTH);
     active = {
       tool: state.tool,
       color: state.penColor,
